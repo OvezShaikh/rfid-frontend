@@ -77,6 +77,14 @@ export default function ContainerTracker({ containers, onRefresh, loading }) {
     },
     { key: 'component_count', label: 'Components', align: 'center' },
     { key: 'created_at', label: 'Assembled On', render: (r) => new Date(r.created_at).toLocaleString() },
+    {
+      key: 'expected_return',
+      label: 'Return',
+      render: (r) => {
+        const returnDate = r.status === 'returned' ? r.returned_at : r.expected_return;
+        return returnDate ? new Date(returnDate).toLocaleString() : '—';
+      }
+    },
   ];
 
   return (
