@@ -75,15 +75,6 @@ export default function ContainerTracker({ containers, onRefresh, loading }) {
         />
       ) 
     },
-    {
-      key: 'expected_return_at',
-      label: 'Expected Return (24h reference)',
-      render: (r) => {
-        if (!r.expected_return_at) return '—';
-        const expectedDate = new Date(r.expected_return_at);
-        return Number.isNaN(expectedDate.getTime()) ? '—' : expectedDate.toLocaleString();
-      },
-    },
     { key: 'component_count', label: 'Components', align: 'center' },
     { key: 'created_at', label: 'Assembled On', render: (r) => new Date(r.created_at).toLocaleString() },
   ];
