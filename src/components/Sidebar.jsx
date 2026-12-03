@@ -72,6 +72,7 @@ function SidebarInner({ collapsed, onClose, animate = true }) {
       { label: 'Reports', path: '/reports', icon: <Assessment fontSize="small" /> },
     ];
     if (roleId === 1 || roleId === 2) {
+      items.push({ label: 'Inventory', path: '/admin', icon: <Storage fontSize="small" /> });
       items.push({ label: 'Exceptions', path: '/exceptions', icon: <Warning fontSize="small" /> });
       items.push({ label: 'Challans', path: '/challans', icon: <ReceiptLong fontSize="small" /> });
       items.push({ label: 'History', path: '/history', icon: <HistoryIcon fontSize="small" /> });
@@ -80,7 +81,6 @@ function SidebarInner({ collapsed, onClose, animate = true }) {
     if (roleId === 1) {
       items.push({ label: 'Clients', path: '/clients', icon: <Business fontSize="small" /> });
       items.push({ label: 'Devices', path: '/devices', icon: <Router fontSize="small" /> });
-      items.push({ label: 'Inventory', path: '/admin', icon: <Storage fontSize="small" /> });
       items.push({ label: 'Users', path: '/users', icon: <People fontSize="small" /> });
       items.push({ label: 'Email Settings', path: '/email-settings', icon: <Email fontSize="small" /> });
     }

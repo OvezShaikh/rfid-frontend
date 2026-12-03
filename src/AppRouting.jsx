@@ -94,7 +94,14 @@ export default function AppRouting() {
           <Route path="/exceptions" element={<Exceptions />} />
           <Route path="/challans" element={<DeliveryChallan />} />
           <Route path="/history" element={<History />} />
-          <Route path="/admin" element={<AdminDashboard />} />
+          <Route
+            path="/admin"
+            element={
+              <RoleRoute allowedRoles={[1, 2]}>
+                <AdminDashboard />
+              </RoleRoute>
+            }
+          />          
           <Route path="/users" element={<Users />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/rfid-warehouse-sandbox" element={<RfidWarehouseSandbox />} />
