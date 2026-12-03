@@ -80,7 +80,7 @@ function SidebarInner({ collapsed, onClose, animate = true }) {
     if (roleId === 1) {
       items.push({ label: 'Clients', path: '/clients', icon: <Business fontSize="small" /> });
       items.push({ label: 'Devices', path: '/devices', icon: <Router fontSize="small" /> });
-      items.push({ label: 'Database', path: '/admin', icon: <Storage fontSize="small" /> });
+      items.push({ label: 'Inventory', path: '/admin', icon: <Storage fontSize="small" /> });
       items.push({ label: 'Users', path: '/users', icon: <People fontSize="small" /> });
       items.push({ label: 'Email Settings', path: '/email-settings', icon: <Email fontSize="small" /> });
     }
