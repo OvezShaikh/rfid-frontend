@@ -250,13 +250,13 @@ export default function RFIDReader() {
       return got;
     };
 
-    // Every container: exactly 1 Pallet, 1 Sleeve, 1 Lid. Inserts and Layer Pads depend on the vehicle.
+    // Only RFID-tracked components are requirements. Layer pads are counted
+    // automatically from vehicle type and are never scanned or tracked.
     const buildContainer = (vehicle, insertsNeeded, isDraft = false) => {
       const need = {
         Pallet: 1,
         Sleeve: 1,
         Lid: 1,
-        'Layer Pad': LAYER_PADS_PER[vehicle],
         Insert: insertsNeeded,
       };
       const parts = {};
@@ -267,7 +267,14 @@ export default function RFIDReader() {
         parts[type] = { have, need: n };
         if (have < n) missing.push(n - have > 1 ? `${type} x${n - have}` : type);
       }
-      return { vehicle, parts, missing, complete: missing.length === 0, isDraft };
+      return {
+        vehicle,
+        parts,
+        missing,
+        layerPadCount: LAYER_PADS_PER[vehicle],
+        complete: missing.length === 0,
+        isDraft
+      };
     };
 
     // Only Dispatch builds new containers from loose parts (same rule as the backend)
@@ -748,6 +755,9 @@ export default function RFIDReader() {
                       {type}: {have}/{need}
                     </Typography>
                   ))}
+                  <Typography sx={{ fontSize: 10, color: '#027A48', fontWeight: 700 }}>
+                    Layer Pads: {c.layerPadCount} (automatic)
+                  </Typography>
                 </Box>
 
                 {!c.complete && (
