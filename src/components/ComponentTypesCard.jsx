@@ -56,13 +56,14 @@ const TYPE_INFO = {
     bg: '#F4EBF7',
     description: 'Horizontal protective padding',
     longDescription:
-      'Protective padding layers placed between components to prevent damage during transit. Each pad carries its own RFID tag.',
+      'Protective padding layers placed between components to prevent damage during transit. Layer Pads are consumables: their quantity is counted automatically by vehicle type and they do not require RFID tags or individual asset records.',
   },
 };
 
 export default function ComponentTypesCard({ selectedType = 'Pallet', globalStats }) {
   const info = TYPE_INFO[selectedType] || TYPE_INFO.Pallet;
-   const count = globalStats?.assetBreakdown?.[selectedType] || 0;
+   const isVirtualLayerPad = selectedType === 'Layer Pad';
+  const count = globalStats?.assetBreakdown?.[selectedType] || 0;
   const total = globalStats?.assetBreakdown?.total || 1;
   const pct = Math.round((count / total) * 100);
 
@@ -120,30 +121,46 @@ export default function ComponentTypesCard({ selectedType = 'Pallet', globalStat
 
         <Divider sx={{ mb: 2 }} />
 
-        {/* Live count */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', mb: 1 }}>
-          <Typography sx={{ fontSize: 13, color: '#667085' }}>
-            Registered {info.label}s
-          </Typography>
-          <Typography sx={{ fontSize: 28, fontWeight: 700, color: info.color, lineHeight: 1 }}>
-            {count}
-          </Typography>
-        </Box>
-
-        {/* Progress bar */}
-        <Box sx={{ height: 6, borderRadius: 3, bgcolor: '#F2F4F7', overflow: 'hidden' }}>
-          <Box
-            sx={{
-              height: '100%',
-              width: `${pct}%`,
-              bgcolor: info.color,
-              transition: 'width 0.4s ease',
-            }}
-          />
-        </Box>
-        <Typography sx={{ fontSize: 11, color: '#98A2B3', mt: 1 }}>
-          {pct}% of all {globalStats?.assetBreakdown?.total || 0} registered components
-        </Typography>
+        {isVirtualLayerPad ? (
+          <Box sx={{ p: 2, borderRadius: 2, bgcolor: '#F4EBF7' }}>
+            <Typography sx={{ fontSize: 13, color: '#667085', mb: 1 }}>
+              RFID asset registration
+            </Typography>
+            <Typography sx={{ fontSize: 20, fontWeight: 700, color: '#8E44AD' }}>
+              Not required
+            </Typography>
+            <Typography sx={{ fontSize: 12, color: '#475467', mt: 1 }}>
+              Motorcycle: 2 automatic Layer Pads per set
+            </Typography>
+            <Typography sx={{ fontSize: 12, color: '#475467' }}>
+              Scooter: 3 automatic Layer Pads per set
+            </Typography>
+          </Box>
+        ) : (
+          <>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', mb: 1 }}>
+              <Typography sx={{ fontSize: 13, color: '#667085' }}>
+                Registered {info.label}s
+              </Typography>
+              <Typography sx={{ fontSize: 28, fontWeight: 700, color: info.color, lineHeight: 1 }}>
+                {count}
+              </Typography>
+            </Box>
+            <Box sx={{ height: 6, borderRadius: 3, bgcolor: '#F2F4F7', overflow: 'hidden' }}>
+              <Box
+                sx={{
+                  height: '100%',
+                  width: `${pct}%`,
+                  bgcolor: info.color,
+                  transition: 'width 0.4s ease',
+                }}
+              />
+            </Box>
+            <Typography sx={{ fontSize: 11, color: '#98A2B3', mt: 1 }}>
+              {pct}% of all {globalStats?.assetBreakdown?.total || 0} registered components
+            </Typography>
+          </>
+        )}
       </CardContent>
     </Card>
   );

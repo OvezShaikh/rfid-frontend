@@ -5,7 +5,7 @@ import {
   CircularProgress
 } from '@mui/material';
 import { 
-  Visibility, DeleteOutlined, Inventory2, Layers, Grid4x4, ViewStream, WarningAmber 
+  Visibility, DeleteOutlined, Inventory2, Layers, Grid4x4, WarningAmber 
 } from '@mui/icons-material';
 import DataTable from './DataTable';
 import lidImg from '../assets/lid.png';
@@ -17,8 +17,9 @@ const ICON_MAP = {
   Sleeve: <Layers sx={{ color: '#2E90FA' }} />,
   Lid: <Box component="img" src={lidImg} sx={{ width: 20, height: 20 }} />,
   Insert: <Grid4x4 sx={{ color: '#E67E22' }} />,
-  'Layer Pad': <ViewStream sx={{ color: '#8E44AD' }} />,
 };
+
+const LAYER_PADS_PER = { Motorcycle: 2, Scooter: 3 };
 
 export default function ContainerTracker({ containers, onRefresh, loading }) {
   // Details Modal State
@@ -124,9 +125,16 @@ export default function ContainerTracker({ containers, onRefresh, loading }) {
             <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}><CircularProgress /></Box>
           ) : currentSet ? (
             <Box>
-              <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 2 }}>
+              <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
                 Vehicle: {currentSet.vehicle_type} | Status: {currentSet.status.toUpperCase()}
               </Typography>
+              <Chip
+                color="success"
+                variant="outlined"
+                size="small"
+                sx={{ mb: 2, fontWeight: 600 }}
+                label={`Layer Pads: ${currentSet.layer_pad_count ?? LAYER_PADS_PER[currentSet.vehicle_type] ?? 0} · automatic (not RFID tracked)`}
+              />
               
               <Typography variant="h6" sx={{ fontSize: 15, mb: 1 }}>Tracked Components</Typography>
               <List dense>
