@@ -237,6 +237,8 @@ export default function RFIDReader() {
         parts:
           (i.tags || []).filter(t => !String(t).startsWith('OFFLINE_SET_')).length ||
           i.data.component_count || 0,
+        layerPadCount: i.data.vehicle_type === 'Scooter' ? 3 : i.data.vehicle_type === 'Motorcycle' ? 2 : 0,
+        complete: true,
       }));
 
     // ── Loose parts ──
@@ -698,7 +700,7 @@ export default function RFIDReader() {
                     <Chip
                       key={s.id}
                       size="small"
-                      label={`${s.id} · ${s.vehicle}${s.parts ? ` · ${s.parts} parts` : ''}`}
+                      label={`${s.id} · ${s.vehicle} · Complete · ${s.parts ? `${s.parts} tracked parts` : 'tracked parts'} · ${s.layerPadCount} Layer Pads (auto)`}
                       sx={{ height: 22, fontSize: 10, fontWeight: 600, bgcolor: '#E0EAFF', color: '#1D4ED8' }}
                     />
                   ))}
