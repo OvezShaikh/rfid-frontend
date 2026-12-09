@@ -13,6 +13,16 @@ export default function ChallanPrint({ data }) {
     'Layer Pad': data.components?.find(c => c.type === 'Layer Pad')?.qty || 0,
   };
 
+  const setSummary = (data.sets || []).reduce((summary, set) => {
+    const vehicleType = String(set.vehicle_type || '').trim().toLowerCase();
+    if (vehicleType === 'motorcycle') summary.motorcycle += 1;
+    if (vehicleType === 'scooter') summary.scooter += 1;
+    return summary;
+  }, { motorcycle: 0, scooter: 0 });
+
+  const totalSets = (data.sets || []).length;
+  const looseComponentsCount = Number(data.loose_components_count || 0);
+
   return (
     <>
       {/* 1. CSS PRINT RULES to force exact 1 page and hide the rest of the app */}
@@ -121,6 +131,28 @@ export default function ChallanPrint({ data }) {
             <Box sx={{ display: 'flex', borderBottom: '1px solid #000', p: 0.8 }}><Box sx={{ width: 90 }}>Driver Name :</Box> <Box>{data.driver_name || ''}</Box></Box>
             <Box sx={{ display: 'flex', p: 0.8 }}><Box sx={{ width: 90 }}>Mob. :</Box> <Box>{data.driver_mob || ''}</Box></Box>
           </Box>
+        </Box>
+
+        {/* Compact dispatch summary; existing challan layout and material rows stay unchanged. */}
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: { xs: 1, sm: 1.5 },
+            border: '1px solid #000',
+            px: 1,
+            py: 0.7,
+            mb: 1.5,
+            fontSize: 9,
+            flexShrink: 0,
+          }}
+        >
+          <Box sx={{ fontWeight: 'bold' }}>Dispatch Summary:</Box>
+          <Box>Total Sets: <b>{totalSets}</b></Box>
+          <Box>Motorcycle: <b>{setSummary.motorcycle}</b></Box>
+          <Box>Scooter: <b>{setSummary.scooter}</b></Box>
+          <Box>Loose Components: <b>{looseComponentsCount}</b></Box>
         </Box>
 
         <Box sx={{ fontSize: 11, mb: 1.5, flexShrink: 0 }}>
