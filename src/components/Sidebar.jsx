@@ -184,10 +184,14 @@ function SidebarInner({ collapsed, onClose, animate = true }) {
         <ListItemIcon>{item.icon}</ListItemIcon>
         {!collapsed && (
           <ListItemText
-            primaryTypographyProps={{
-              fontSize: 13,
-              fontWeight: active ? 600 : 500,
-              whiteSpace: 'nowrap',
+            slotProps={{
+              primary: {
+                sx: {
+                  fontSize: 13,
+                  fontWeight: active ? 600 : 500,
+                  whiteSpace: 'nowrap',
+                },
+              },
             }}
             sx={{
               // ↓ Key fix: don't restart the fade on every re-render.
