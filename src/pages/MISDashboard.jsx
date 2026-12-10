@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert, Avatar, Box, Button, Card, CardContent, Chip, CircularProgress,
-  Divider, Grid, IconButton, LinearProgress, Stack, TextField, Tooltip,
+  Divider, Grid, IconButton, LinearProgress, Stack as MuiStack, TextField, Tooltip,
   Typography,
 } from '@mui/material';
 import {
@@ -17,6 +17,20 @@ import {
 import * as XLSX from 'xlsx';
 import dayjs from 'dayjs';
 import { getMisDashboard } from '../services/api';
+
+// MUI Stack no longer forwards layout props in this app's current MUI version.
+// Normalize them into sx so they are applied as CSS and never reach the DOM.
+const Stack = React.forwardRef(function DashboardStack(
+  { alignItems, justifyContent, flexWrap, sx, ...props }, ref
+) {
+  return (
+    <MuiStack
+      ref={ref}
+      {...props}
+      sx={[{ alignItems, justifyContent, flexWrap }, ...(Array.isArray(sx) ? sx : [sx || {}])]}
+    />
+  );
+});
 
 const today = dayjs().format('YYYY-MM-DD');
 const monthStart = dayjs().startOf('month').format('YYYY-MM-DD');
@@ -171,7 +185,7 @@ export default function MISDashboard() {
           </Box>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.1} alignItems={{ xs: 'stretch', sm: 'center' }}>
             <TextField label="From date" type="date" size="small" value={startDate} onChange={(e) => setStartDate(e.target.value)}
-              InputLabelProps={{ shrink: true }} sx={{ width: { xs: '100%', sm: 150 }, '& .MuiOutlinedInput-root': { color: '#fff', bgcolor: 'rgba(255,255,255,.08)', borderRadius: '9px', '& fieldset': { borderColor: 'rgba(255,255,255,.24)' }, '&:hover fieldset': { borderColor: 'rgba(255,255,255,.5)' } }, '& .MuiInputLabel-root': { color: '#B9D2EE' }, '& input::-webkit-calendar-picker-indicator': { filter: 'invert(1)' } }} />
+              slotProps={{ inputLabel: { shrink: true } }} sx={{ width: { xs: '100%', sm: 150 }, '& .MuiOutlinedInput-root': { color: '#fff', bgcolor: 'rgba(255,255,255,.08)', borderRadius: '9px', '& fieldset': { borderColor: 'rgba(255,255,255,.24)' }, '&:hover fieldset': { borderColor: 'rgba(255,255,255,.5)' } }, '& .MuiInputLabel-root': { color: '#B9D2EE' }, '& input::-webkit-calendar-picker-indicator': { filter: 'invert(1)' } }} />
             <TextField label="To date" type="date" size="small" value={endDate} onChange={(e) => setEndDate(e.target.value)}
               InputLabelProps={{ shrink: true }} sx={{ width: { xs: '100%', sm: 150 }, '& .MuiOutlinedInput-root': { color: '#fff', bgcolor: 'rgba(255,255,255,.08)', borderRadius: '9px', '& fieldset': { borderColor: 'rgba(255,255,255,.24)' }, '&:hover fieldset': { borderColor: 'rgba(255,255,255,.5)' } }, '& .MuiInputLabel-root': { color: '#B9D2EE' }, '& input::-webkit-calendar-picker-indicator': { filter: 'invert(1)' } }} />
             <Button onClick={load} disabled={loading} startIcon={loading ? <CircularProgress size={14} color="inherit" /> : <RefreshRounded />}
