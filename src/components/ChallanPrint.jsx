@@ -168,7 +168,8 @@ export default function ChallanPrint({ data }) {
           display: 'flex',
           flexDirection: 'column',
           minHeight: 0, // Prevents overflow
-          overflow: 'hidden' 
+          overflow: 'hidden',
+          position: 'relative',
         }}>
           {/* Table Header */}
           <Box sx={{ display: 'flex', bgcolor: '#eee', borderBottom: '1px solid #000', fontWeight: 'bold', fontSize: 11, flexShrink: 0 }}>
@@ -196,6 +197,14 @@ export default function ChallanPrint({ data }) {
             </Box>
           ))}
           
+          {data.acknowledgement_qr && (
+            <Box
+              component="img"
+              src={data.acknowledgement_qr}
+              alt="Scan to acknowledge this delivery challan"
+              sx={{ position: 'absolute', width: 72, height: 72, objectFit: 'contain', right: 8, bottom: 8, bgcolor: '#fff', p: 0.25 }}
+            />
+          )}
           {/* Empty filler area that expands automatically */}
           {/* <Box sx={{ flex: 1 }} /> */}
         </Box>
