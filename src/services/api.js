@@ -55,6 +55,8 @@ export const createChallan = (data) => api.post('/challans', data);
 export const getAllChallans = () => api.get('/challans');
 export const getChallanById = (id) => api.get(`/challans/${id}`);
 export const downloadChallanPdf = (id) => api.get(`/challans/${id}/pdf`, { responseType: 'blob' });
+export const getDcAcknowledgement = (token) => api.get(`/challan-acknowledgements/${token}`);
+export const confirmDcAcknowledgement = (token) => api.post(`/challan-acknowledgements/${token}/confirm`);
 
 export const getTurnaroundReport = (startDate, endDate) => api.get('/reports/turnaround', { params: { startDate, endDate } });
 export const getExceptionRateReport = (startDate, endDate) => api.get('/reports/exception-rate', { params: { startDate, endDate } });
