@@ -69,7 +69,7 @@ export default function DeliveryChallan() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      window.URL.revokeObjectURL(blobUrl);
+      window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
     } catch (error) {
       console.error('Failed to download Delivery Challan PDF:', error);
       alert('Unable to download the Delivery Challan PDF. Please try again.');
