@@ -4,8 +4,8 @@ import {
   Select, InputLabel, FormControl, TableContainer, Table, TableBody, TableCell, TableHead,
   TableRow, Chip, Dialog, DialogTitle, DialogContent, DialogActions, IconButton
 } from '@mui/material';
-import { Add, Print, LocalShipping } from '@mui/icons-material';
-import { getAllContainers, getLocations, createChallan, getAllChallans, getChallanById } from '../services/api';
+import { Add, Print, PictureAsPdf } from '@mui/icons-material';
+import { getAllContainers, getLocations, createChallan, getAllChallans, getChallanById, downloadChallanPdf } from '../services/api';
 import ChallanPrint from '../components/ChallanPrint';
 
 export default function DeliveryChallan() {
@@ -54,6 +54,26 @@ export default function DeliveryChallan() {
   const handleViewPrint = async (id) => {
     const res = await getChallanById(id);
     setPrintData(res.data);
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!printData?.id) return;
+    try {
+      const response = await downloadChallanPdf(printData.id);
+      const blobUrl = window.URL.createObjectURL(
+        new Blob([response.data], { type: 'application/pdf' })
+      );
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = (printData.challan_no || 'delivery-challan') + '.pdf';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      console.error('Failed to download Delivery Challan PDF:', error);
+      alert('Unable to download the Delivery Challan PDF. Please try again.');
+    }
   };
 
   const challanStatusColor = (status) => ({
@@ -178,7 +198,8 @@ export default function DeliveryChallan() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setPrintData(null)}>Close</Button>
-          <Button variant="contained" onClick={() => window.print()}>Print</Button>
+          <Button startIcon={<PictureAsPdf />} onClick={handleDownloadPdf}>Download PDF</Button>
+          <Button variant="contained" startIcon={<Print />} onClick={() => window.print()}>Print</Button>
         </DialogActions>
       </Dialog>
     </Box>
