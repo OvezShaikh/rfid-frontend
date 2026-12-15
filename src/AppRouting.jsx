@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLocation } from 'react-router-dom';
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import DashboardLayout from './layouts/DashboardLayout';
@@ -20,18 +21,22 @@ import Devices from './pages/Devices';
 import Clients from './pages/Clients';
 import RfidWarehouseSandbox from './pages/RfidWarehouseSandbox';
 import EmailSettingsPage from './pages/EmailSettingsPage';
+import DcAcknowledgement from './pages/DcAcknowledgement';
 
 const PublicRoute = () => {
   const { user, loading } = useAuth();
+  const location = useLocation();
+  const redirectTo = new URLSearchParams(location.search).get('redirect') || '/dashboard';
   if (loading) return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>Loading...</div>;
-  if (user) return <Navigate to="/dashboard" replace />;
+  if (user) return <Navigate to={redirectTo} replace />;
   return <Outlet />;
 };
 
 const ProtectedRoute = () => {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>Loading...</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   return <Outlet />;
 };
 
@@ -49,6 +54,7 @@ export default function AppRouting() {
         <Route path="/login" element={<Login />} />
       </Route>
       <Route element={<ProtectedRoute />}>
+        <Route path="/acknowledge/:token" element={<DcAcknowledgement />} />
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<Overview />} />
           <Route path="/assets" element={<Assets />} />
