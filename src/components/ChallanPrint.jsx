@@ -121,6 +121,35 @@ export default function ChallanPrint({ data }) {
             <Box sx={{ fontWeight: 'bold', mb: 0.5, fontSize: 12 }}>To,</Box>
             <Box sx={{ fontWeight: 'bold', fontSize: 14 }}>{data.to_name || 'Uno Minda Limited'}</Box>
             <Box sx={{ fontSize: 11, mt: 0.5 }}>{data.to_address || 'Supa Parner Industrial Area, Village Apdhup, Ahilyanagar - 414301'}</Box>
+            {data.acknowledgement_qr && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  mt: 1,
+                  gap: 0.35,
+                }}
+              >
+                <Box
+                  component="img"
+                  src={data.acknowledgement_qr}
+                  alt="Scan to view and acknowledge this delivery challan"
+                  sx={{
+                    display: 'block',
+                    width: 64,
+                    height: 64,
+                    objectFit: 'contain',
+                    bgcolor: '#fff',
+                    p: 0.25,
+                  }}
+                />
+                <Box sx={{ fontSize: 8, fontWeight: 'bold', textAlign: 'center' }}>
+                  SCAN TO VIEW / ACKNOWLEDGE
+                </Box>
+              </Box>
+            )}
           </Box>
           
           <Box sx={{ flex: 1, fontSize: 11 }}>
@@ -197,14 +226,6 @@ export default function ChallanPrint({ data }) {
             </Box>
           ))}
           
-          {data.acknowledgement_qr && (
-            <Box
-              component="img"
-              src={data.acknowledgement_qr}
-              alt="Scan to acknowledge this delivery challan"
-              sx={{ position: 'absolute', width: 72, height: 72, objectFit: 'contain', right: 8, bottom: 8, bgcolor: '#fff', p: 0.25 }}
-            />
-          )}
           {/* Empty filler area that expands automatically */}
           {/* <Box sx={{ flex: 1 }} /> */}
         </Box>
