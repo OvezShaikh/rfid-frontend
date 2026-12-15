@@ -542,7 +542,10 @@ export default function RFIDReader() {
         flexDirection: 'column',
         flex: 1,
         minHeight: 0,
-        overflow: 'hidden',
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        overscrollBehavior: 'contain',
+        WebkitOverflowScrolling: 'touch',
         pt: { xs: 0.75, sm: 2 },
         px: { xs: 1, sm: 2 },
         pb: { xs: 1, sm: 2 },
@@ -906,7 +909,17 @@ export default function RFIDReader() {
         )}
 
         {/* Bottom confirm bar */}
-        <Box sx={{ flexShrink: 0, mt: 'auto', pt: { xs: 0.5, sm: 1 } }}>
+        <Box sx={{
+          flexShrink: 0,
+          mt: 'auto',
+          pt: { xs: 0.75, sm: 1 },
+          pb: { xs: 0.5, sm: 0.75 },
+          position: 'sticky',
+          bottom: 0,
+          zIndex: 2,
+          bgcolor: 'background.paper',
+          borderTop: '1px solid #EAECF0',
+        }}>
           <Divider sx={{ my: { xs: 1, sm: 2 } }} />
           <Button
             variant="contained" fullWidth
