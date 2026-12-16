@@ -4,7 +4,7 @@ import {
   Alert, Box, Button, Card, CardContent, CircularProgress, Divider,
   Stack, Typography
 } from '@mui/material';
-import { CheckCircleOutline, LocalShipping, Verified } from '@mui/icons-material';
+import { CheckCircleOutlined, LocalShipping, Verified } from '@mui/icons-material';
 import { useAuth } from '../context/AuthContext';
 import { getDcAcknowledgement, confirmDcAcknowledgement } from '../services/api';
 
@@ -103,7 +103,7 @@ export default function DcAcknowledgement() {
                     fullWidth
                     size="large"
                     variant="contained"
-                    startIcon={<CheckCircleOutline />}
+                    startIcon={<CheckCircleOutlined />}
                     onClick={handleConfirm}
                     disabled={submitting}
                     sx={{ py: 1.4, fontWeight: 700, textTransform: 'none' }}

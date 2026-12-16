@@ -24,7 +24,21 @@ const COMPONENT_COLUMNS = [
   { key: 'rfid_tag_id', label: 'RFID Tag',  noWrap: true },
   { key: 'status',      label: 'Status',    filterable: true, filterOptions: ['available', 'in_use', 'missing', 'under_repair'], render: (r) => <StatusChip value={r.status} /> },
   { key: 'set_id',      label: 'Set ID',    render: (r) => r.set_id || '—' },
-  { key: 'location',    label: 'Location',  render: (r) => r.location_name || '—' },
+  {
+    key: 'location_name',
+    label: 'Location',
+    sortable: true,
+    filterable: true,
+    filterOptions: [
+      'Supa Warehouse',
+      'Minda Plant',
+      'Gurgaon',
+      'Nasrapur',
+      'Vitthlapur',
+      'PAPL',
+    ],
+    render: (r) => r.location_name || '—',
+  },
   {
     key: 'updated_at',
     label: 'Updated',
