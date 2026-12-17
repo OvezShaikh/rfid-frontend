@@ -182,16 +182,18 @@ export default function DeliveryChallan() {
                 <TableCell>{c.total_sets} Sets</TableCell>
                 <TableCell><Chip label={c.status} size="small" color={challanStatusColor(c.status)} /></TableCell>
                 <TableCell>
-                  <Chip
-                    size="small"
-                    label={c.acknowledgement_status === 'acknowledged' ? 'Acknowledged' : 'Pending'}
-                    color={c.acknowledgement_status === 'acknowledged' ? 'success' : 'warning'}
-                  />
-                  {c.acknowledged_at && (
-                    <Typography variant="caption" display="block" color="text.secondary">
-                      {c.acknowledged_by || 'User'}, {new Date(c.acknowledged_at).toLocaleString('en-IN')}
-                    </Typography>
-                  )}
+                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.5 }}>
+                    <Chip
+                      size="small"
+                      label={c.acknowledgement_status === 'acknowledged' ? 'Acknowledged' : 'Pending'}
+                      color={c.acknowledgement_status === 'acknowledged' ? 'success' : 'warning'}
+                    />
+                    {c.acknowledged_at && (
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                        {c.acknowledged_by || 'User'}, {new Date(c.acknowledged_at).toLocaleString('en-IN')}
+                      </Typography>
+                    )}
+                  </Box>
                 </TableCell>
                 <TableCell align="right">
                   <IconButton onClick={() => handleViewPrint(c.id)}><Print /></IconButton>
