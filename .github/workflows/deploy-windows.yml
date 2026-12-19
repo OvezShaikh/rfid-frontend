@@ -110,5 +110,4 @@ jobs:
             Write-Host "Frontend deployed successfully. Commit: $commit"
           } finally {
             if ($null -ne $lock) { $lock.Dispose() }
-          }            if ($null -ne $lock) { $lock.Dispose() }
           }
