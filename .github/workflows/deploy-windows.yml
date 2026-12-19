@@ -85,8 +85,22 @@ jobs:
             $env:VITE_API_URL = '/api'
             Push-Location $app
             try {
-              & 'C:\Program Files\nodejs\npm.cmd' run build -- --outDir dist-next --emptyOutDir
-              if ($LASTEXITCODE -ne 0) { throw 'Frontend production build failed.' }
+              # npm/Vite can write normal diagnostic output to stderr. In Windows
+              # PowerShell 5.1, ErrorActionPreference=Stop can misclassify that
+              # output as NativeCommandError. Capture output and check npm's real exit code.
+              $previousPreference = $ErrorActionPreference
+              try {
+                $ErrorActionPreference = 'Continue'
+                $buildOutput = @(& 'C:\Program Files\nodejs\npm.cmd' run build -- --outDir dist-next --emptyOutDir 2>&1 | ForEach-Object { $_.ToString() })
+                $buildExitCode = $LASTEXITCODE
+              } finally {
+                $ErrorActionPreference = $previousPreference
+              }
+
+              foreach ($line in $buildOutput) { Write-Host $line }
+              if ($buildExitCode -ne 0) {
+                throw "Frontend production build failed with npm exit code $buildExitCode."
+              }
             } finally {
               Pop-Location
             }
