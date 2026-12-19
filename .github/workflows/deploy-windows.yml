@@ -24,6 +24,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $app = 'C:\UnostarServer\source\frontend'
+          $buildDir = 'C:\UnostarServer\staging\frontend-dist-next'
+          $legacyBuildDir = Join-Path $app 'dist-next'
           $lockPath = 'C:\UnostarServer\deploy.lock'
           $lock = $null
 
@@ -65,6 +67,19 @@ jobs:
           try {
             if (-not (Test-Path "$app\package.json")) { throw "Frontend folder not found: $app" }
 
+            # Remove only the old in-repository staging folder created by earlier
+            # versions of this workflow. New build output is kept outside the Git repo.
+            if (Test-Path $legacyBuildDir) {
+              Remove-Item $legacyBuildDir -Recurse -Force
+            }
+            $buildParent = Split-Path $buildDir -Parent
+            if (-not (Test-Path $buildParent)) {
+              New-Item -ItemType Directory -Path $buildParent -Force | Out-Null
+            }
+            if (Test-Path $buildDir) {
+              Remove-Item $buildDir -Recurse -Force
+            }
+
             $branch = (Invoke-Git -Path $app -Arguments @('branch', '--show-current')).Trim()
             if ($branch -ne 'frontend-uat') { throw "Frontend branch mismatch: $branch" }
 
@@ -91,7 +106,7 @@ jobs:
               $previousPreference = $ErrorActionPreference
               try {
                 $ErrorActionPreference = 'Continue'
-                $buildOutput = @(& 'C:\Program Files\nodejs\npm.cmd' run build -- --outDir dist-next --emptyOutDir 2>&1 | ForEach-Object { $_.ToString() })
+                $buildOutput = @(& 'C:\Program Files\nodejs\npm.cmd' run build -- --outDir $buildDir --emptyOutDir 2>&1 | ForEach-Object { $_.ToString() })
                 $buildExitCode = $LASTEXITCODE
               } finally {
                 $ErrorActionPreference = $previousPreference
@@ -105,13 +120,13 @@ jobs:
               Pop-Location
             }
 
-            if (-not (Test-Path "$app\dist-next\index.html")) { throw 'Build did not produce dist-next/index.html.' }
+            if (-not (Test-Path (Join-Path $buildDir 'index.html'))) { throw "Build did not produce index.html in $buildDir." }
 
             $previous = "$app\dist-previous"
             if (Test-Path $previous) { Remove-Item $previous -Recurse -Force }
             if (Test-Path "$app\dist") { Move-Item "$app\dist" $previous }
             try {
-              Move-Item "$app\dist-next" "$app\dist"
+              Move-Item $buildDir "$app\dist"
             } catch {
               if (-not (Test-Path "$app\dist") -and (Test-Path $previous)) { Move-Item $previous "$app\dist" }
               throw
