@@ -67,6 +67,7 @@ export const getAuditExceptionsReport = (start, end) => api.get(`/reports/audit-
 
 // Additive MIS reporting API
 export const getMisDashboard = (startDate, endDate) => api.get('/mis/dashboard', { params: { startDate, endDate } });
+export const downloadMisWorkbook = (startDate, endDate) => api.get('/mis/workbook', { params: { startDate, endDate }, responseType: 'blob' });
 
 export const simulateWhatsApp = (message) => api.post('/whatsapp/simulate', { message });
 export const getDevices = () => api.get('/devices');
