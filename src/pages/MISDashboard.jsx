@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert, Avatar, Box, Button, Card, CardContent, Chip, CircularProgress,
   Divider, Grid, IconButton, LinearProgress, Stack as MuiStack, TextField, Tooltip,
-  Typography,
+  Typography, FormControl, InputLabel, MenuItem, Select,
 } from '@mui/material';
 import {
   AssessmentRounded, AutorenewRounded, DownloadRounded, LocalShippingRounded,
@@ -12,7 +12,7 @@ import {
 } from '@mui/icons-material';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip as ChartTooltip, LineChart, Line, Legend,
+  Tooltip as ChartTooltip, LineChart, Line, Legend, PieChart, Pie, Cell,
 } from 'recharts';
 import * as XLSX from 'xlsx';
 import dayjs from 'dayjs';
@@ -100,6 +100,7 @@ export default function MISDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [componentLocation, setComponentLocation] = useState('all');
 
   const load = useCallback(async () => {
     if (startDate && endDate && startDate > endDate) {
@@ -130,6 +131,28 @@ export default function MISDashboard() {
     return [...grouped.entries()].map(([location, quantity]) => ({ location, quantity }));
   }, [data]);
 
+  const componentLocations = data?.componentStructure || [];
+  const selectedComponentLocations = componentLocation === 'all' ? componentLocations
+    : componentLocations.filter(row => String(row.location_id) === String(componentLocation));
+  const componentTotals = selectedComponentLocations.reduce((totals, location) => {
+    totals.dcGenerated += Number(location.dc_generated || 0);
+    (location.components || []).forEach(component => {
+      totals.inward += Number(component.inward || 0);
+      totals.outward += Number(component.outward || 0);
+      totals.stock += Number(component.stock || 0);
+    });
+    return totals;
+  }, { dcGenerated: 0, inward: 0, outward: 0, stock: 0 });
+  const componentStockChart = (() => {
+    const grouped = new Map();
+    selectedComponentLocations.forEach(location => (location.components || []).forEach(component => {
+      if (component.component_type !== 'Layer Pad') grouped.set(component.component_type,
+        (grouped.get(component.component_type) || 0) + Number(component.stock || 0));
+    }));
+    return [...grouped.entries()].map(([name, value]) => ({ name, value })).filter(row => row.value > 0);
+  })();
+  const componentColors = [palette.blue, palette.teal, palette.purple, palette.amber, '#5E91B9', '#8D9AAF'];
+
   const exportWorkbook = () => {
     if (!data) return;
     const workbook = XLSX.utils.book_new();
@@ -145,6 +168,30 @@ export default function MISDashboard() {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(summaryRows), 'Executive Summary');
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(data.customerSummary || []), 'Customer Summary');
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(data.stockByLocation || []), 'Location Stock');
+    const componentRows = [['Location', 'Component', 'DC Generated', 'Inward', 'Outward', 'Current Stock']];
+    const subtotalRows = [];
+    selectedComponentLocations.forEach(location => {
+      const first = componentRows.length + 1;
+      (location.components || []).forEach(component => componentRows.push([
+        location.location_name, component.component_type, '', Number(component.inward || 0),
+        Number(component.outward || 0), Number(component.stock || 0),
+      ]));
+      const last = componentRows.length;
+      const subtotal = componentRows.length + 1;
+      componentRows.push([location.location_name + ' TOTAL', '', Number(location.dc_generated || 0),
+        { f: `SUM(D${first}:D${last})` }, { f: `SUM(E${first}:E${last})` },
+        { f: `SUM(F${first}:F${last})` }]);
+      subtotalRows.push(subtotal);
+    });
+    componentRows.push(['GRAND TOTAL', '',
+      { f: subtotalRows.map(row => `C${row}`).join('+') || '0' },
+      { f: subtotalRows.map(row => `D${row}`).join('+') || '0' },
+      { f: subtotalRows.map(row => `E${row}`).join('+') || '0' },
+      { f: subtotalRows.map(row => `F${row}`).join('+') || '0' }]);
+    const componentSheet = XLSX.utils.aoa_to_sheet(componentRows);
+    componentSheet['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 15 }, { wch: 12 }, { wch: 12 }, { wch: 16 }];
+    componentSheet['!autofilter'] = { ref: `A1:F${componentRows.length}` };
+    XLSX.utils.book_append_sheet(workbook, componentSheet, 'Component Structure');
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(data.dailyDispatch || []), 'Daily Dispatch');
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(data.recentChallans || []), 'Challan Register');
     XLSX.writeFile(workbook, `UnoTrace-MIS-${startDate}-to-${endDate}.xlsx`);
@@ -234,6 +281,99 @@ export default function MISDashboard() {
             <Grid size={{ xs: 12, sm: 6, xl: 4 }}><MetricCard title="Operational exceptions" value={number(kpis.exceptions)} icon={<WarningAmberRounded fontSize="small" />} color={palette.red} note="Recorded during selected period" /></Grid>
             <Grid size={{ xs: 12, sm: 6, xl: 4 }}><MetricCard title="Overdue challans" value={number(kpis.overdueChallans)} icon={<ScheduleRounded fontSize="small" />} color={palette.amber} note="Currently dispatched over 24 hours" /></Grid>
           </Grid>
+
+          <Panel sx={{ mb: 2 }}>
+            <SectionHeading title="Component Structure" subtitle="Component movement and current stock by location for the selected reporting period."
+              action={<Chip size="small" label="COMPONENT REGISTER" sx={{ bgcolor: '#EEF4FC', color: palette.blue, fontWeight: 800, fontSize: 9.5, borderRadius: '5px' }} />} />
+            <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'stretch', sm: 'center' }} justifyContent="space-between" spacing={1.25} sx={{ mb: 1.5 }}>
+              <Stack direction="row" flexWrap="wrap" spacing={1}>
+                {[
+                  ['DC Generated', componentTotals.dcGenerated, palette.blue],
+                  ['Inward', componentTotals.inward, palette.teal],
+                  ['Outward', componentTotals.outward, palette.amber],
+                  ['Total Component Stock', componentTotals.stock, palette.ink],
+                ].map(([label, value, color]) => (
+                  <Box key={label} sx={{ minWidth: 112, px: 1.35, py: 1, bgcolor: '#F6F8FB', border: `1px solid ${palette.border}`, borderRadius: '9px' }}>
+                    <Typography sx={{ color: palette.muted, fontSize: 9.5, fontWeight: 750, textTransform: 'uppercase', letterSpacing: '.35px' }}>{label}</Typography>
+                    <Typography sx={{ color, fontSize: 20, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{number(value)}</Typography>
+                  </Box>
+                ))}
+              </Stack>
+              <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 190 } }}>
+                <InputLabel id="component-location-label">Location</InputLabel>
+                <Select labelId="component-location-label" label="Location" value={componentLocation} onChange={event => setComponentLocation(event.target.value)}>
+                  <MenuItem value="all">All locations</MenuItem>
+                  {componentLocations.map(location => <MenuItem key={location.location_id} value={String(location.location_id)}>{location.location_name}</MenuItem>)}
+                </Select>
+              </FormControl>
+            </Stack>
+            <Grid container spacing={1.5}>
+              <Grid size={{ xs: 12, xl: 8 }}>
+                <Box sx={{ overflowX: 'auto', border: `1px solid ${palette.border}`, borderRadius: '9px' }}>
+                  <Box component="table" sx={{ width: '100%', minWidth: 620, borderCollapse: 'collapse' }}>
+                    <Box component="thead"><Box component="tr" sx={{ bgcolor: '#F3F6FA' }}>
+                      {['LOCATION / COMPONENT', 'DC GENERATED', 'INWARD', 'OUTWARD', 'CURRENT STOCK'].map(label => (
+                        <Box component="th" key={label} sx={{ p: '10px 9px', textAlign: label === 'LOCATION / COMPONENT' ? 'left' : 'right', color: palette.muted, fontSize: 9, letterSpacing: '.45px', fontWeight: 800, whiteSpace: 'nowrap', borderBottom: `1px solid ${palette.border}` }}>{label}</Box>
+                      ))}
+                    </Box></Box>
+                    <Box component="tbody">
+                      {selectedComponentLocations.map(location => {
+                        const subtotal = (location.components || []).reduce((sum, row) => ({
+                          inward: sum.inward + Number(row.inward || 0), outward: sum.outward + Number(row.outward || 0),
+                          stock: sum.stock + Number(row.stock || 0),
+                        }), { inward: 0, outward: 0, stock: 0 });
+                        return <React.Fragment key={location.location_id}>
+                          <Box component="tr" sx={{ bgcolor: '#F8FAFD' }}>
+                            <Box component="td" sx={{ p: '9px', color: palette.ink, fontSize: 11, fontWeight: 800, borderBottom: `1px solid ${palette.border}` }}>{location.location_name}</Box>
+                            <Box component="td" sx={{ p: '9px', textAlign: 'right', color: palette.blue, fontSize: 11, fontWeight: 800, borderBottom: `1px solid ${palette.border}` }}>{number(location.dc_generated)}</Box>
+                            <Box component="td" colSpan={3} sx={{ p: '9px', textAlign: 'right', color: palette.faint, fontSize: 9.5, borderBottom: `1px solid ${palette.border}` }}>Distinct challans created at this location</Box>
+                          </Box>
+                          {(location.components || []).map(component => <Box component="tr" key={component.component_type}>
+                            <Box component="td" sx={{ p: '8px 9px 8px 18px', color: palette.muted, fontSize: 10.5, borderBottom: `1px solid ${palette.border}` }}>{component.component_type}</Box>
+                            <Box component="td" sx={{ p: '8px 9px', textAlign: 'right', color: palette.faint, fontSize: 10.5, borderBottom: `1px solid ${palette.border}` }}>—</Box>
+                            <Box component="td" sx={{ p: '8px 9px', textAlign: 'right', color: palette.teal, fontSize: 10.5, borderBottom: `1px solid ${palette.border}` }}>{number(component.inward)}</Box>
+                            <Box component="td" sx={{ p: '8px 9px', textAlign: 'right', color: palette.amber, fontSize: 10.5, borderBottom: `1px solid ${palette.border}` }}>{number(component.outward)}</Box>
+                            <Box component="td" sx={{ p: '8px 9px', textAlign: 'right', color: palette.ink, fontSize: 10.5, fontWeight: 750, borderBottom: `1px solid ${palette.border}` }}>{number(component.stock)}</Box>
+                          </Box>)}
+                          <Box component="tr" sx={{ bgcolor: '#F8FAFD' }}>
+                            <Box component="td" sx={{ p: '8px 9px', color: palette.ink, fontSize: 10, fontWeight: 800, borderBottom: `1px solid ${palette.border}` }}>{location.location_name} TOTAL</Box>
+                            <Box component="td" sx={{ p: '8px 9px', textAlign: 'right', color: palette.blue, fontSize: 10, fontWeight: 800, borderBottom: `1px solid ${palette.border}` }}>{number(location.dc_generated)}</Box>
+                            <Box component="td" sx={{ p: '8px 9px', textAlign: 'right', color: palette.teal, fontSize: 10, fontWeight: 800, borderBottom: `1px solid ${palette.border}` }}>{number(subtotal.inward)}</Box>
+                            <Box component="td" sx={{ p: '8px 9px', textAlign: 'right', color: palette.amber, fontSize: 10, fontWeight: 800, borderBottom: `1px solid ${palette.border}` }}>{number(subtotal.outward)}</Box>
+                            <Box component="td" sx={{ p: '8px 9px', textAlign: 'right', color: palette.ink, fontSize: 10, fontWeight: 800, borderBottom: `1px solid ${palette.border}` }}>{number(subtotal.stock)}</Box>
+                          </Box>
+                        </React.Fragment>;
+                      })}
+                      <Box component="tr" sx={{ bgcolor: '#EAF1F9' }}>
+                        <Box component="td" sx={{ p: '10px 9px', color: palette.ink, fontSize: 10.5, fontWeight: 900 }}>GRAND TOTAL</Box>
+                        <Box component="td" sx={{ p: '10px 9px', textAlign: 'right', color: palette.blue, fontSize: 10.5, fontWeight: 900 }}>{number(componentTotals.dcGenerated)}</Box>
+                        <Box component="td" sx={{ p: '10px 9px', textAlign: 'right', color: palette.teal, fontSize: 10.5, fontWeight: 900 }}>{number(componentTotals.inward)}</Box>
+                        <Box component="td" sx={{ p: '10px 9px', textAlign: 'right', color: palette.amber, fontSize: 10.5, fontWeight: 900 }}>{number(componentTotals.outward)}</Box>
+                        <Box component="td" sx={{ p: '10px 9px', textAlign: 'right', color: palette.ink, fontSize: 10.5, fontWeight: 900 }}>{number(componentTotals.stock)}</Box>
+                      </Box>
+                    </Box>
+                  </Box>
+                  {!selectedComponentLocations.length && <Typography sx={{ p: 3, color: palette.faint, fontSize: 11, textAlign: 'center' }}>No component data is available for this location.</Typography>}
+                </Box>
+              </Grid>
+              <Grid size={{ xs: 12, xl: 4 }}>
+                <Typography sx={{ color: palette.ink, fontSize: 12, fontWeight: 750, mb: 0.5 }}>Current stock distribution</Typography>
+                <Typography sx={{ color: palette.muted, fontSize: 10.5, mb: 1 }}>Physical RFID assets by component type</Typography>
+                <Box sx={{ height: 205 }}>
+                  {componentStockChart.length ? <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={componentStockChart} dataKey="value" nameKey="name" cx="50%" cy="48%" outerRadius={72} innerRadius={35} paddingAngle={2}>
+                        {componentStockChart.map((entry, index) => <Cell key={entry.name} fill={componentColors[index % componentColors.length]} />)}
+                      </Pie>
+                      <ChartTooltip formatter={(value, name) => [number(value), name]} contentStyle={{ border: `1px solid ${palette.border}`, borderRadius: 8, fontSize: 10.5 }} />
+                      <Legend iconType="circle" iconSize={7} wrapperStyle={{ fontSize: 10, color: palette.muted }} />
+                    </PieChart>
+                  </ResponsiveContainer> : <Box sx={{ height: '100%', display: 'grid', placeItems: 'center' }}><Typography sx={{ color: palette.faint, fontSize: 11 }}>No physical stock available.</Typography></Box>}
+                </Box>
+                <Typography sx={{ color: palette.faint, fontSize: 9.5, mt: 0.5 }}>Layer Pads are virtual and excluded from the physical stock chart.</Typography>
+              </Grid>
+            </Grid>
+          </Panel>
 
           <Grid container spacing={1.5} sx={{ mb: 2 }}>
             <Grid size={{ xs: 12, xl: 7 }}>
