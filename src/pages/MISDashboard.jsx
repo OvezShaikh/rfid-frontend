@@ -16,7 +16,7 @@ import {
 } from 'recharts';
 import * as XLSX from 'xlsx';
 import dayjs from 'dayjs';
-import { getMisDashboard } from '../services/api';
+import { getMisDashboard, downloadMisWorkbook } from '../services/api';
 
 // MUI Stack no longer forwards layout props in this app's current MUI version.
 // Normalize them into sx so they are applied as CSS and never reach the DOM.
@@ -153,48 +153,24 @@ export default function MISDashboard() {
   })();
   const componentColors = [palette.blue, palette.teal, palette.purple, palette.amber, '#5E91B9', '#8D9AAF'];
 
-  const exportWorkbook = () => {
+  const exportWorkbook = async () => {
     if (!data) return;
-    const workbook = XLSX.utils.book_new();
-    const summaryRows = [
-      { Metric: 'Delivery Challans', Value: kpis.challans },
-      { Metric: 'Sets Dispatched in Selected Period', Value: kpis.dispatchedSets },
-      { Metric: 'Sets Returned in Selected Period', Value: kpis.returnedSets },
-      { Metric: 'Currently Outstanding Sets', Value: kpis.outstandingSets },
-      { Metric: 'Average Turnaround Hours', Value: Number(kpis.averageTurnaroundHours || 0).toFixed(2) },
-      { Metric: 'Exceptions', Value: kpis.exceptions },
-      { Metric: 'Overdue Dispatched Challans (>24h)', Value: kpis.overdueChallans },
-    ];
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(summaryRows), 'Executive Summary');
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(data.customerSummary || []), 'Customer Summary');
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(data.stockByLocation || []), 'Location Stock');
-    const componentRows = [['Location', 'Component', 'DC Generated', 'Inward', 'Outward', 'Current Stock']];
-    const subtotalRows = [];
-    selectedComponentLocations.forEach(location => {
-      const first = componentRows.length + 1;
-      (location.components || []).forEach(component => componentRows.push([
-        location.location_name, component.component_type, '', Number(component.inward || 0),
-        Number(component.outward || 0), Number(component.stock || 0),
-      ]));
-      const last = componentRows.length;
-      const subtotal = componentRows.length + 1;
-      componentRows.push([location.location_name + ' TOTAL', '', Number(location.dc_generated || 0),
-        { f: `SUM(D${first}:D${last})` }, { f: `SUM(E${first}:E${last})` },
-        { f: `SUM(F${first}:F${last})` }]);
-      subtotalRows.push(subtotal);
-    });
-    componentRows.push(['GRAND TOTAL', '',
-      { f: subtotalRows.map(row => `C${row}`).join('+') || '0' },
-      { f: subtotalRows.map(row => `D${row}`).join('+') || '0' },
-      { f: subtotalRows.map(row => `E${row}`).join('+') || '0' },
-      { f: subtotalRows.map(row => `F${row}`).join('+') || '0' }]);
-    const componentSheet = XLSX.utils.aoa_to_sheet(componentRows);
-    componentSheet['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 15 }, { wch: 12 }, { wch: 12 }, { wch: 16 }];
-    componentSheet['!autofilter'] = { ref: `A1:F${componentRows.length}` };
-    XLSX.utils.book_append_sheet(workbook, componentSheet, 'Component Structure');
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(data.dailyDispatch || []), 'Daily Dispatch');
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(data.recentChallans || []), 'Challan Register');
-    XLSX.writeFile(workbook, `UnoTrace-MIS-${startDate}-to-${endDate}.xlsx`);
+    try {
+      const response = await downloadMisWorkbook(startDate, endDate);
+      const blob = new Blob([response.data], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `UnoTrace-MIS-${startDate}-to-${endDate}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err?.response?.data?.error || 'Unable to export MIS workbook. Please try again.');
+    }
   };
 
   const setPreset = (days) => {
