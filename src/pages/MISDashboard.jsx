@@ -206,7 +206,7 @@ export default function MISDashboard() {
         <Stack direction="row" alignItems="center" spacing={1}>
           <CalendarMonthRounded sx={{ color: palette.muted, fontSize: 17 }} />
           <Typography sx={{ fontSize: 11.5, color: palette.muted, fontWeight: 700 }}>
-            REPORTING PERIOD  <Box component="span" sx={{ color: palette.ink, ml: 0.5 }}>{dayjs(startDate).format('DD MMM YYYY')} — {dayjs(endDate).format('DD MMM YYYY')}</Box>
+            REPORTING PERIOD  <Box component="span" sx={{ color: palette.ink, ml: 0.5 }}>{dayjs(startDate).format('DD MMM YYYY')} - {dayjs(endDate).format('DD MMM YYYY')}</Box>
           </Typography>
         </Stack>
         <Stack direction="row" spacing={0.5}>
