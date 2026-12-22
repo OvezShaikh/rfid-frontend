@@ -120,7 +120,7 @@ export default function DcAcknowledgement() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: '#F4F6F9', px: { xs: 1.25, sm: 3, md: 4 }, py: { xs: 2, md: 4 } }}>
-      <Box sx={{ width: '100%', maxWidth: 1040, mx: 'auto' }}>
+      <Box sx={{ maxWidth: 1040, mx: 'auto' }}>
         <Paper elevation={0} sx={{ border: '1px solid #E5EAF0', borderRadius: 3, overflow: 'hidden' }}>
           <Box sx={{ px: { xs: 2.5, md: 4 }, py: 3, bgcolor: '#102A43', color: '#fff' }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent="space-between" spacing={2}>
@@ -187,7 +187,7 @@ export default function DcAcknowledgement() {
             <Typography variant="h6" fontWeight={800} sx={{ mt: 3.5, mb: 1.75 }}>Dispatch summary</Typography>
             <Box sx={{
               display: 'grid',
-              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' },
+              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
               gap: 1.5,
               alignItems: 'stretch',
             }}>
