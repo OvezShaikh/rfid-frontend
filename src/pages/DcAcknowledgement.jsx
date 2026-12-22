@@ -8,6 +8,7 @@ import {
 import {
   AssignmentTurnedIn, CheckCircleOutlined, Inventory2, LocalShipping, Verified
 } from '@mui/icons-material';
+import unostarLogo from '../assets/unostarlogo.png';
 import { useAuth } from '../context/AuthContext';
 import { getDcAcknowledgement, confirmDcAcknowledgement } from '../services/api';
 
@@ -124,11 +125,22 @@ export default function DcAcknowledgement() {
         <Paper elevation={0} sx={{ border: '1px solid #E5EAF0', borderRadius: 3, overflow: 'hidden' }}>
           <Box sx={{ px: { xs: 2.5, md: 4 }, py: 3, bgcolor: '#102A43', color: '#fff' }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent="space-between" spacing={2}>
-              <Stack direction="row" spacing={1.5} alignItems="center">
-                <Box sx={{ width: 44, height: 44, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.12)', display: 'grid', placeItems: 'center' }}>
-                  <LocalShipping />
-                </Box>
-                <Box>
+              <Stack direction="row" spacing={1.75} alignItems="center">
+                <Box
+                  component="img"
+                  src={unostarLogo}
+                  alt="Unostar Value Chain logo"
+                  sx={{
+                    width: { xs: 58, sm: 68 },
+                    height: { xs: 48, sm: 54 },
+                    objectFit: 'contain',
+                    flexShrink: 0,
+                    bgcolor: '#FFFFFF',
+                    borderRadius: 1.5,
+                    p: 0.5,
+                  }}
+                />
+                <Box sx={{ minWidth: 0 }}>
                   <Typography variant="h6" fontWeight={800}>UNOSTAR VALUE CHAIN</Typography>
                   <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.72)' }}>Digital delivery challan acknowledgement</Typography>
                 </Box>
