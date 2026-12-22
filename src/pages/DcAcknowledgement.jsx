@@ -9,6 +9,7 @@ import {
   AssignmentTurnedIn, CheckCircleOutlined, Inventory2, LocalShipping, Verified
 } from '@mui/icons-material';
 import unostarLogo from '../assets/unostarlogo.png';
+import unostarCompactLogo from '../assets/ulogo.png';
 import { useAuth } from '../context/AuthContext';
 import { getDcAcknowledgement, confirmDcAcknowledgement } from '../services/api';
 
@@ -129,10 +130,27 @@ export default function DcAcknowledgement() {
                 <Box
                   component="img"
                   src={unostarLogo}
-                  alt="Unostar Value Chain logo"
+                  alt="Unostar Value Chain"
                   sx={{
-                    width: { xs: 58, sm: 68 },
-                    height: { xs: 48, sm: 54 },
+                    display: { xs: 'none', md: 'block' },
+                    width: { md: 190, lg: 220, xl: 240 },
+                    height: 'auto',
+                    maxWidth: '100%',
+                    objectFit: 'contain',
+                    flexShrink: 0,
+                    bgcolor: '#FFFFFF',
+                    borderRadius: 1.5,
+                    p: 0.75,
+                  }}
+                />
+                <Box
+                  component="img"
+                  src={unostarCompactLogo}
+                  alt="Unostar"
+                  sx={{
+                    display: { xs: 'block', md: 'none' },
+                    width: 52,
+                    height: 52,
                     objectFit: 'contain',
                     flexShrink: 0,
                     bgcolor: '#FFFFFF',
