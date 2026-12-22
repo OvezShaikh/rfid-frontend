@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Divider,
@@ -80,10 +80,7 @@ export default function DcAcknowledgement() {
 
   const sets = Array.isArray(dc?.sets) ? dc.sets : [];
   const components = Array.isArray(dc?.components) ? dc.components : [];
-  const componentTotal = useMemo(
-    () => components.reduce((total, item) => total + Number(item.qty || 0), 0),
-    [components]
-  );
+  const componentTotal = components.reduce((total, item) => total + Number(item.qty || 0), 0);
   const motorcycleCount = sets.filter((item) => String(item.vehicle_type || '').trim().toLowerCase() === 'motorcycle').length;
   const scooterCount = sets.filter((item) => String(item.vehicle_type || '').trim().toLowerCase() === 'scooter').length;
 
