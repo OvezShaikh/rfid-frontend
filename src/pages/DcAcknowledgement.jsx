@@ -1,12 +1,54 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
-  Alert, Box, Button, Card, CardContent, CircularProgress, Divider,
-  Stack, Typography
+  Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Divider,
+  Grid, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead,
+  TableRow, Typography
 } from '@mui/material';
-import { CheckCircleOutlined, LocalShipping, Verified } from '@mui/icons-material';
+import {
+  AssignmentTurnedIn, CheckCircleOutlined, Inventory2, LocalShipping, Verified
+} from '@mui/icons-material';
 import { useAuth } from '../context/AuthContext';
 import { getDcAcknowledgement, confirmDcAcknowledgement } from '../services/api';
+
+const displayValue = (value) => (value === null || value === undefined || value === '' ? '-' : value);
+
+const formatDate = (value) => {
+  if (!value) return '-';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' });
+};
+
+const formatDateTime = (value) => {
+  if (!value) return 'recorded time';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+};
+
+const quantity = (value) => Number(value || 0).toLocaleString('en-IN');
+
+function Detail({ label, value }) {
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.35 }}>{label}</Typography>
+      <Typography variant="body1" fontWeight={650} sx={{ overflowWrap: 'anywhere' }}>{displayValue(value)}</Typography>
+    </Box>
+  );
+}
+
+function SummaryTile({ label, value, icon }) {
+  return (
+    <Paper variant="outlined" sx={{ p: 2, height: '100%', borderRadius: 2 }}>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="h5" fontWeight={800}>{quantity(value)}</Typography>
+          <Typography variant="body2" color="text.secondary">{label}</Typography>
+        </Box>
+        <Box sx={{ color: 'primary.main', display: 'flex' }}>{icon}</Box>
+      </Stack>
+    </Paper>
+  );
+}
 
 export default function DcAcknowledgement() {
   const { token } = useParams();
@@ -36,6 +78,15 @@ export default function DcAcknowledgement() {
     loadDc();
   }, [token]);
 
+  const sets = Array.isArray(dc?.sets) ? dc.sets : [];
+  const components = Array.isArray(dc?.components) ? dc.components : [];
+  const componentTotal = useMemo(
+    () => components.reduce((total, item) => total + Number(item.qty || 0), 0),
+    [components]
+  );
+  const motorcycleCount = sets.filter((item) => String(item.vehicle_type || '').trim().toLowerCase() === 'motorcycle').length;
+  const scooterCount = sets.filter((item) => String(item.vehicle_type || '').trim().toLowerCase() === 'scooter').length;
+
   const handleConfirm = async () => {
     try {
       setSubmitting(true);
@@ -50,81 +101,180 @@ export default function DcAcknowledgement() {
       }));
     } catch (err) {
       setError(err.response?.data?.error || 'Unable to confirm acknowledgement.');
-      if (err.response?.status === 409) loadDc();
+      if (err.response?.status === 409) await loadDc();
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (loading) return <Box sx={{ minHeight: '70vh', display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>;
+  if (loading) {
+    return <Box sx={{ minHeight: '70vh', display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>;
+  }
+
+  if (!dc) {
+    return (
+      <Box sx={{ minHeight: '100vh', bgcolor: '#F4F6F9', p: { xs: 2, md: 4 } }}>
+        <Alert severity="error" sx={{ maxWidth: 720, mx: 'auto', mt: 5 }}>{error || 'Unable to load this delivery challan.'}</Alert>
+      </Box>
+    );
+  }
+
+  const isAcknowledged = dc.acknowledgement_status === 'acknowledged';
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: '#F5F7FA', p: { xs: 2, md: 4 } }}>
-      <Card sx={{ maxWidth: 680, mx: 'auto', mt: { xs: 2, md: 5 }, borderRadius: 3, boxShadow: '0 8px 32px rgba(16,24,40,0.08)' }}>
-        <CardContent sx={{ p: { xs: 3, md: 4 } }}>
-          <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
-            <LocalShipping color="primary" />
-            <Typography variant="h5" fontWeight={800}>Delivery Challan Acknowledgement</Typography>
-          </Stack>
-          <Typography color="text.secondary" sx={{ mb: 3 }}>
-            Review the dispatch details and confirm receipt using your authorized Unostar account.
-          </Typography>
+    <Box sx={{ minHeight: '100vh', bgcolor: '#F4F6F9', px: { xs: 1.5, sm: 3 }, py: { xs: 2, md: 4 } }}>
+      <Box sx={{ maxWidth: 1040, mx: 'auto' }}>
+        <Paper elevation={0} sx={{ border: '1px solid #E5EAF0', borderRadius: 3, overflow: 'hidden' }}>
+          <Box sx={{ px: { xs: 2.5, md: 4 }, py: 3, bgcolor: '#102A43', color: '#fff' }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent="space-between" spacing={2}>
+              <Stack direction="row" spacing={1.5} alignItems="center">
+                <Box sx={{ width: 44, height: 44, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.12)', display: 'grid', placeItems: 'center' }}>
+                  <LocalShipping />
+                </Box>
+                <Box>
+                  <Typography variant="h6" fontWeight={800}>UNOSTAR VALUE CHAIN</Typography>
+                  <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.72)' }}>Digital delivery challan acknowledgement</Typography>
+                </Box>
+              </Stack>
+              <Chip
+                label={String(dc.dispatch_status || 'Unknown').toUpperCase()}
+                color={String(dc.dispatch_status).toLowerCase() === 'dispatched' ? 'info' : 'default'}
+                variant="filled"
+                sx={{ fontWeight: 800 }}
+              />
+            </Stack>
+          </Box>
 
-          {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-          {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
+          <Box sx={{ p: { xs: 2.5, md: 4 } }}>
+            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+            {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
-          {dc && (
-            <>
-              <Box sx={{ bgcolor: '#F8FAFC', border: '1px solid #E4E7EC', borderRadius: 2, p: 2.5 }}>
-                <Typography variant="overline" color="text.secondary">Delivery Challan</Typography>
-                <Typography variant="h4" fontWeight={800} sx={{ mb: 2 }}>{dc.challan_no}</Typography>
-                <Stack spacing={1.25}>
-                  <Detail label="Date" value={dc.challan_date ? new Date(dc.challan_date).toLocaleDateString('en-GB') : new Date(dc.created_at).toLocaleDateString('en-GB')} />
-                  <Detail label="From" value={dc.from_location || '-'} />
-                  <Detail label="To" value={dc.to_location || '-'} />
-                  <Detail label="Vehicle" value={dc.vehicle_no || '-'} />
-                  <Detail label="Driver" value={dc.driver_name || '-'} />
-                  <Detail label="Dispatch status" value={dc.dispatch_status || '-'} />
-                </Stack>
-              </Box>
+            <Typography variant="overline" color="text.secondary" fontWeight={700}>DELIVERY CHALLAN NUMBER</Typography>
+            <Typography variant="h4" fontWeight={850} sx={{ mb: 0.5, overflowWrap: 'anywhere', fontSize: { xs: '1.65rem', sm: '2.125rem' } }}>
+              {displayValue(dc.challan_no)}
+            </Typography>
+            <Typography color="text.secondary" sx={{ mb: 3 }}>Review the complete dispatch information and material quantities below.</Typography>
 
-              <Divider sx={{ my: 3 }} />
-              {dc.acknowledgement_status === 'acknowledged' ? (
-                <Alert icon={<Verified />} severity="success">
-                  <Typography fontWeight={700}>Already acknowledged</Typography>
-                  <Typography variant="body2">Confirmed by {dc.acknowledged_by || 'authorized user'} on {dc.acknowledged_at ? new Date(dc.acknowledged_at).toLocaleString('en-IN') : 'recorded time'}.</Typography>
+            <Grid container spacing={2}>
+              <Grid item xs={12} sm={6}>
+                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
+                  <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>DISPATCH ORIGIN</Typography>
+                  <Typography variant="h6" fontWeight={750}>{displayValue(dc.from_location)}</Typography>
+                </Paper>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
+                  <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>DELIVERY DESTINATION</Typography>
+                  <Typography variant="h6" fontWeight={750}>{displayValue(dc.to_location)}</Typography>
+                </Paper>
+              </Grid>
+            </Grid>
+
+            <Typography variant="h6" fontWeight={800} sx={{ mt: 3, mb: 1.5 }}>Challan information</Typography>
+            <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>
+              <Grid container spacing={2.5}>
+                <Grid item xs={6} sm={4}><Detail label="Challan date" value={formatDate(dc.challan_date || dc.created_at)} /></Grid>
+                <Grid item xs={6} sm={4}><Detail label="L.R. number" value={dc.lr_no} /></Grid>
+                <Grid item xs={6} sm={4}><Detail label="Dispatch status" value={dc.dispatch_status} /></Grid>
+                <Grid item xs={6} sm={4}><Detail label="Vehicle number" value={dc.vehicle_no} /></Grid>
+                <Grid item xs={6} sm={4}><Detail label="Driver name" value={dc.driver_name} /></Grid>
+                <Grid item xs={6} sm={4}><Detail label="Driver mobile" value={dc.driver_mob} /></Grid>
+              </Grid>
+            </Paper>
+
+            <Typography variant="h6" fontWeight={800} sx={{ mt: 3, mb: 1.5 }}>Dispatch summary</Typography>
+            <Grid container spacing={1.5}>
+              <Grid item xs={6} sm={3}><SummaryTile label="Total sets" value={sets.length} icon={<Inventory2 />} /></Grid>
+              <Grid item xs={6} sm={3}><SummaryTile label="Motorcycle sets" value={motorcycleCount} icon={<LocalShipping />} /></Grid>
+              <Grid item xs={6} sm={3}><SummaryTile label="Scooter sets" value={scooterCount} icon={<LocalShipping />} /></Grid>
+              <Grid item xs={6} sm={3}><SummaryTile label="Loose components" value={dc.loose_components_count} icon={<AssignmentTurnedIn />} /></Grid>
+            </Grid>
+
+            <Typography variant="h6" fontWeight={800} sx={{ mt: 3, mb: 1.5 }}>Component quantities</Typography>
+            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+              <Table size="small">
+                <TableHead sx={{ bgcolor: '#F7F9FC' }}>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 800 }}>Component</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 800 }}>Quantity</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {components.length ? components.map((item, index) => (
+                    <TableRow key={item.type || index}>
+                      <TableCell>{displayValue(item.type)}</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700 }}>{quantity(item.qty)}</TableCell>
+                    </TableRow>
+                  )) : (
+                    <TableRow><TableCell colSpan={2} align="center">No component quantities recorded.</TableCell></TableRow>
+                  )}
+                  <TableRow sx={{ bgcolor: '#F7F9FC' }}>
+                    <TableCell sx={{ fontWeight: 800 }}>Total components</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 800 }}>{quantity(componentTotal)}</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </TableContainer>
+
+            <Typography variant="h6" fontWeight={800} sx={{ mt: 3, mb: 1.5 }}>Dispatched set details</Typography>
+            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+              <Table size="small">
+                <TableHead sx={{ bgcolor: '#F7F9FC' }}>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 800 }}>Sr. no.</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>Set ID</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>Vehicle type</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 800 }}>Parts</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {sets.length ? sets.map((item, index) => (
+                    <TableRow key={item.set_id || index}>
+                      <TableCell>{index + 1}</TableCell>
+                      <TableCell sx={{ fontWeight: 650, overflowWrap: 'anywhere' }}>{displayValue(item.set_id)}</TableCell>
+                      <TableCell>{displayValue(item.vehicle_type)}</TableCell>
+                      <TableCell align="right">{quantity(item.parts_count)}</TableCell>
+                    </TableRow>
+                  )) : (
+                    <TableRow><TableCell colSpan={4} align="center">No assembled sets are linked to this challan.</TableCell></TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+
+            <Divider sx={{ my: 3 }} />
+            <Typography variant="h6" fontWeight={800} sx={{ mb: 1.5 }}>Receipt acknowledgement</Typography>
+            {isAcknowledged ? (
+              <Alert icon={<Verified />} severity="success" sx={{ alignItems: 'flex-start' }}>
+                <Typography fontWeight={800}>Delivery challan already acknowledged</Typography>
+                <Typography variant="body2">Confirmed by {dc.acknowledged_by || 'authorized user'} on {formatDateTime(dc.acknowledged_at)}.</Typography>
+              </Alert>
+            ) : !isAuthorized ? (
+              <Alert severity="warning">Only Admin and Super Admin accounts can confirm a delivery challan acknowledgement. You can review the complete challan details, but cannot confirm receipt with this account.</Alert>
+            ) : (
+              <Stack spacing={2}>
+                <Alert severity="info">
+                  Signed in as <strong>{user?.username}</strong>. Please verify the destination, transport details and component quantities before confirming receipt.
                 </Alert>
-              ) : !isAuthorized ? (
-                <Alert severity="warning">Only Admin and Super Admin accounts can confirm a delivery challan acknowledgement.</Alert>
-              ) : (
-                <Stack spacing={2}>
-                  <Alert severity="info">You are signed in as {user?.username}. Confirm only after verifying receipt of this DC.</Alert>
-                  <Button
-                    fullWidth
-                    size="large"
-                    variant="contained"
-                    startIcon={<CheckCircleOutlined />}
-                    onClick={handleConfirm}
-                    disabled={submitting}
-                    sx={{ py: 1.4, fontWeight: 700, textTransform: 'none' }}
-                  >
-                    {submitting ? 'Confirming...' : 'Confirm DC Acknowledgement'}
-                  </Button>
-                </Stack>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
+                <Button
+                  fullWidth
+                  size="large"
+                  variant="contained"
+                  startIcon={<CheckCircleOutlined />}
+                  onClick={handleConfirm}
+                  disabled={submitting}
+                  sx={{ py: 1.5, fontWeight: 800, textTransform: 'none', borderRadius: 2 }}
+                >
+                  {submitting ? 'Confirming acknowledgement...' : 'Confirm DC Acknowledgement'}
+                </Button>
+              </Stack>
+            )}
+          </Box>
+        </Paper>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', mt: 2 }}>
+          Unostar Value Chain Pvt. Ltd. · Digital dispatch record
+        </Typography>
+      </Box>
     </Box>
-  );
-}
-
-function Detail({ label, value }) {
-  return (
-    <Stack direction="row" justifyContent="space-between" spacing={2}>
-      <Typography color="text.secondary">{label}</Typography>
-      <Typography fontWeight={600} textAlign="right">{value}</Typography>
-    </Stack>
   );
 }
