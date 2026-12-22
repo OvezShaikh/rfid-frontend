@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
-  Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Divider,
-  Grid, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead,
+  Alert, Box, Button, Chip, CircularProgress, Divider,
+  Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead,
   TableRow, Typography
 } from '@mui/material';
 import {
@@ -38,7 +38,7 @@ function Detail({ label, value }) {
 
 function SummaryTile({ label, value, icon }) {
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2.25 }, height: '100%', borderRadius: 2 }}>
+    <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, height: '100%', minWidth: 0, borderRadius: 2, bgcolor: '#FBFCFE' }}>
       <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h5" fontWeight={800} sx={{ fontSize: { xs: '1.35rem', sm: '1.75rem' } }}>{quantity(value)}</Typography>
@@ -120,7 +120,7 @@ export default function DcAcknowledgement() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: '#F4F6F9', px: { xs: 1.25, sm: 3, md: 4 }, py: { xs: 2, md: 4 } }}>
-      <Box sx={{ width: '100%', maxWidth: 1280, mx: 'auto' }}>
+      <Box sx={{ width: '100%', maxWidth: 1040, mx: 'auto' }}>
         <Paper elevation={0} sx={{ border: '1px solid #E5EAF0', borderRadius: 3, overflow: 'hidden' }}>
           <Box sx={{ px: { xs: 2.5, md: 4 }, py: 3, bgcolor: '#102A43', color: '#fff' }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent="space-between" spacing={2}>
@@ -142,7 +142,7 @@ export default function DcAcknowledgement() {
             </Stack>
           </Box>
 
-          <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+          <Box sx={{ p: { xs: 2, sm: 3, md: 3.5 } }}>
             {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
             {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
@@ -152,42 +152,52 @@ export default function DcAcknowledgement() {
             </Typography>
             <Typography color="text.secondary" sx={{ mb: 3 }}>Review the complete dispatch information and material quantities below.</Typography>
 
-            <Grid container spacing={2}>
-              <Grid item xs={12} sm={6}>
-                <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2, height: '100%' }}>
-                  <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>DISPATCH ORIGIN</Typography>
-                  <Typography variant="h6" fontWeight={750}>{displayValue(dc.from_location)}</Typography>
-                </Paper>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2, height: '100%' }}>
-                  <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>DELIVERY DESTINATION</Typography>
-                  <Typography variant="h6" fontWeight={750}>{displayValue(dc.to_location)}</Typography>
-                </Paper>
-              </Grid>
-            </Grid>
+            <Box sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+              gap: 2,
+            }}>
+              <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2, minWidth: 0, height: '100%', bgcolor: '#FBFCFE' }}>
+                <Typography variant="overline" color="text.secondary" fontWeight={750}>DISPATCH ORIGIN</Typography>
+                <Typography variant="h6" fontWeight={750} sx={{ overflowWrap: 'anywhere' }}>{displayValue(dc.from_location)}</Typography>
+              </Paper>
+              <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2, minWidth: 0, height: '100%', bgcolor: '#FBFCFE' }}>
+                <Typography variant="overline" color="text.secondary" fontWeight={750}>DELIVERY DESTINATION</Typography>
+                <Typography variant="h6" fontWeight={750} sx={{ overflowWrap: 'anywhere' }}>{displayValue(dc.to_location)}</Typography>
+              </Paper>
+            </Box>
 
-            <Typography variant="h6" fontWeight={800} sx={{ mt: 3, mb: 1.5 }}>Challan information</Typography>
-            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
-              <Grid container spacing={{ xs: 2, sm: 2.5, md: 3 }}>
-                <Grid item xs={12} sm={6} md={4}><Detail label="Challan date" value={formatDate(dc.challan_date || dc.created_at)} /></Grid>
-                <Grid item xs={12} sm={6} md={4}><Detail label="L.R. number" value={dc.lr_no} /></Grid>
-                <Grid item xs={12} sm={6} md={4}><Detail label="Dispatch status" value={dc.dispatch_status} /></Grid>
-                <Grid item xs={12} sm={6} md={4}><Detail label="Vehicle number" value={dc.vehicle_no} /></Grid>
-                <Grid item xs={12} sm={6} md={4}><Detail label="Driver name" value={dc.driver_name} /></Grid>
-                <Grid item xs={12} sm={6} md={4}><Detail label="Driver mobile" value={dc.driver_mob} /></Grid>
-              </Grid>
+            <Typography variant="h6" fontWeight={800} sx={{ mt: 3, mb: 1.75 }}>Challan information</Typography>
+            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2, bgcolor: '#FFFFFF' }}>
+              <Box sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))' },
+                columnGap: { xs: 2, sm: 3 },
+                rowGap: 2.5,
+              }}>
+                <Detail label="Challan date" value={formatDate(dc.challan_date || dc.created_at)} />
+                <Detail label="L.R. number" value={dc.lr_no} />
+                <Detail label="Dispatch status" value={dc.dispatch_status} />
+                <Detail label="Vehicle number" value={dc.vehicle_no} />
+                <Detail label="Driver name" value={dc.driver_name} />
+                <Detail label="Driver mobile" value={dc.driver_mob} />
+              </Box>
             </Paper>
 
-            <Typography variant="h6" fontWeight={800} sx={{ mt: { xs: 3, md: 4 }, mb: 2 }}>Dispatch summary</Typography>
-            <Grid container spacing={1.5}>
-              <Grid item xs={6} sm={6} md={3}><SummaryTile label="Total sets" value={sets.length} icon={<Inventory2 />} /></Grid>
-              <Grid item xs={6} sm={6} md={3}><SummaryTile label="Motorcycle sets" value={motorcycleCount} icon={<LocalShipping />} /></Grid>
-              <Grid item xs={6} sm={6} md={3}><SummaryTile label="Scooter sets" value={scooterCount} icon={<LocalShipping />} /></Grid>
-              <Grid item xs={6} sm={6} md={3}><SummaryTile label="Loose components" value={dc.loose_components_count} icon={<AssignmentTurnedIn />} /></Grid>
-            </Grid>
+            <Typography variant="h6" fontWeight={800} sx={{ mt: 3.5, mb: 1.75 }}>Dispatch summary</Typography>
+            <Box sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' },
+              gap: 1.5,
+              alignItems: 'stretch',
+            }}>
+              <SummaryTile label="Total sets" value={sets.length} icon={<Inventory2 />} />
+              <SummaryTile label="Motorcycle sets" value={motorcycleCount} icon={<LocalShipping />} />
+              <SummaryTile label="Scooter sets" value={scooterCount} icon={<LocalShipping />} />
+              <SummaryTile label="Loose components" value={dc.loose_components_count} icon={<AssignmentTurnedIn />} />
+            </Box>
 
-            <Typography variant="h6" fontWeight={800} sx={{ mt: { xs: 3, md: 4 }, mb: 2 }}>Component quantities</Typography>
+            <Typography variant="h6" fontWeight={800} sx={{ mt: 3.5, mb: 1.75 }}>Component quantities</Typography>
             <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, width: '100%', overflowX: 'auto' }}>
               <Table size="medium" sx={{ minWidth: 420 }}>
                 <TableHead sx={{ bgcolor: '#F7F9FC' }}>
@@ -213,7 +223,7 @@ export default function DcAcknowledgement() {
               </Table>
             </TableContainer>
 
-            <Typography variant="h6" fontWeight={800} sx={{ mt: { xs: 3, md: 4 }, mb: 2 }}>Dispatched set details</Typography>
+            <Typography variant="h6" fontWeight={800} sx={{ mt: 3.5, mb: 1.75 }}>Dispatched set details</Typography>
             <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, width: '100%', overflowX: 'auto' }}>
               <Table size="medium" sx={{ minWidth: 620 }}>
                 <TableHead sx={{ bgcolor: '#F7F9FC' }}>
