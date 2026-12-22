@@ -215,7 +215,7 @@ export default function DcAcknowledgement() {
 
             <Typography variant="h6" fontWeight={800} sx={{ mt: { xs: 3, md: 4 }, mb: 2 }}>Dispatched set details</Typography>
             <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, width: '100%', overflowX: 'auto' }}>
-              <Table size="medium" sx={{ minWidth: 420 }}>
+              <Table size="medium" sx={{ minWidth: 620 }}>
                 <TableHead sx={{ bgcolor: '#F7F9FC' }}>
                   <TableRow>
                     <TableCell sx={{ fontWeight: 800 }}>Sr. no.</TableCell>
