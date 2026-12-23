@@ -101,7 +101,6 @@ export default function MailComposerStock() {
         <CardContent sx={{ p: { xs: 2, md: 3 } }}>
           <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1} sx={{ mb: 2 }}>
             <Box><Typography variant="h6" fontWeight={700}>Compose email</Typography><Typography variant="body2" color="text.secondary">Send a message using the configured UnoTrace mail server.</Typography></Box>
-            <Chip icon={<Send />} label="New message" color="primary" variant="outlined" />
           </Stack>
           <Stack spacing={1.5}>
             <TextField label="To" placeholder="name@company.com, another@company.com" value={to} onChange={e => setTo(e.target.value)} fullWidth size="small" />
@@ -123,10 +122,16 @@ export default function MailComposerStock() {
             </Box>
             <input ref={fileInputRef} hidden type="file" multiple accept={ACCEPTED} onChange={handleFiles} />
             <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1}>
-              <Button variant="outlined" startIcon={<AttachFile />} onClick={() => fileInputRef.current?.click()}>Attach files</Button>
-              <Typography variant="caption" color="text.secondary">Up to 5 files · 5 MB each · 8 MB total</Typography>
+              <Button sx={{marginRight:2}} variant="outlined" startIcon={<AttachFile />} onClick={() => fileInputRef.current?.click()}>Attach files</Button>
+              <Typography sx={{alignSelf: 'center'}} variant="caption" color="text.secondary">Up to 5 files · 5 MB each · 8 MB total</Typography>
             </Stack>
-            {!!attachments.length && <Stack direction="row" flexWrap="wrap" gap={1}>{attachments.map((file, index) => <Chip key={`${file.name}-${index}`} label={`${file.name} · ${(file.size / 1024).toFixed(0)} KB`} onDelete={() => setAttachments(items => items.filter((_, i) => i !== index))} />)}</Stack>}
+            {!!attachments.length && 
+            <Stack
+              direction="row"
+              flexWrap="nowrap"
+              gap={1}
+              sx={{ overflowX: 'auto', flexShrink: 0, pb: 1, '& .MuiChip-root': { flexShrink: 0 } }}
+            >{attachments.map((file, index) => <Chip key={`${file.name}-${index}`} label={`${file.name} · ${(file.size / 1024).toFixed(0)} KB`} onDelete={() => setAttachments(items => items.filter((_, i) => i !== index))} />)}</Stack>}
             <Divider />
             <Stack direction="row" justifyContent="flex-end"><Button variant="contained" startIcon={sending ? <CircularProgress size={16} color="inherit" /> : <Send />} onClick={send} disabled={sending}>{sending ? 'Sending…' : 'Send email'}</Button></Stack>
           </Stack>
