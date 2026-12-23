@@ -97,3 +97,4 @@ export const sendComposedEmail = (data) => api.post('/email-compose/send', data)
 export const getDailyStockEmailSchedule = () => api.get('/email-stock/schedule');
 export const saveDailyStockEmailSchedule = (data) => api.put('/email-stock/schedule', data);
 export const sendDailyStockEmailNow = () => api.post('/email-stock/send-now');
+export const downloadLocationStockWorkbook = (locationId) => api.get('/email-stock/workbook/' + encodeURIComponent(locationId), { responseType: 'blob' });
