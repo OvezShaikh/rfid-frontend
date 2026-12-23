@@ -72,8 +72,8 @@ function SidebarInner({ collapsed, onClose, animate = true }) {
       { label: 'Reports', path: '/reports', icon: <Assessment fontSize="small" /> },
     ];
     if (roleId === 1 || roleId === 2) {
+      items.splice(1, 0, { label: 'MIS Dashboard', path: '/mis', icon: <Assessment fontSize="small" /> });
       items.push({ label: 'Inventory', path: '/admin', icon: <Storage fontSize="small" /> });
-      items.push({ label: 'MIS Dashboard', path: '/mis', icon: <Assessment fontSize="small" /> });
       items.push({ label: 'Exceptions', path: '/exceptions', icon: <Warning fontSize="small" /> });
       items.push({ label: 'Challans', path: '/challans', icon: <ReceiptLong fontSize="small" /> });
       items.push({ label: 'History', path: '/history', icon: <HistoryIcon fontSize="small" /> });
