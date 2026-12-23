@@ -1,10 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Divider, FormControlLabel, IconButton, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material';
-import { AttachFile, FormatBold, FormatItalic, FormatUnderlined, Send, Schedule } from '@mui/icons-material';
-import { getDailyStockEmailSchedule, saveDailyStockEmailSchedule, sendComposedEmail, sendDailyStockEmailNow } from '../services/api';
+import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material';
+import { AttachFile, Download, FileUpload, FormatBold, FormatItalic, FormatUnderlined, Send, Schedule, TableView } from '@mui/icons-material';
+import { getDailyStockEmailSchedule, saveDailyStockEmailSchedule, sendComposedEmail, sendDailyStockEmailNow, getLocations, downloadLocationStockWorkbook } from '../services/api';
 
 const ACCEPTED = '.pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg,.txt';
 const MAX_FILE = 5 * 1024 * 1024;
+const MAX_TOTAL = 8 * 1024 * 1024;
+const MAX_ATTACHMENTS = 5;
+const WORKBOOK_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
 function readFile(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -14,9 +18,27 @@ function readFile(file) {
   });
 }
 
+function downloadBlob(blob, filename) {
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+}
+
+function getDownloadFilename(response, fallback) {
+  const disposition = response.headers?.['content-disposition'] || '';
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  return match?.[1] || fallback;
+}
+
 export default function MailComposerStock() {
   const editorRef = useRef(null);
   const fileInputRef = useRef(null);
+  const replaceInputRef = useRef(null);
   const [to, setTo] = useState('');
   const [cc, setCc] = useState('');
   const [bcc, setBcc] = useState('');
@@ -25,6 +47,11 @@ export default function MailComposerStock() {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [attachments, setAttachments] = useState([]);
+  const [stockAttachment, setStockAttachment] = useState(null);
+  const [locations, setLocations] = useState([]);
+  const [selectedLocation, setSelectedLocation] = useState('');
+  const [loadingLocations, setLoadingLocations] = useState(true);
+  const [generatingWorkbook, setGeneratingWorkbook] = useState(false);
   const [sending, setSending] = useState(false);
   const [savingSchedule, setSavingSchedule] = useState(false);
   const [runningStock, setRunningStock] = useState(false);
@@ -34,22 +61,71 @@ export default function MailComposerStock() {
   useEffect(() => {
     getDailyStockEmailSchedule().then(({ data }) => setSchedule(data))
       .catch(() => setStatus({ type: 'error', message: 'Could not load daily stock email settings.' }));
+    getLocations().then(({ data }) => {
+      const rows = Array.isArray(data) ? data : [];
+      setLocations(rows);
+      if (rows.length) setSelectedLocation(String(rows[0].id));
+    }).catch(() => setStatus({ type: 'error', message: 'Could not load locations. Refresh the page and try again.' }))
+      .finally(() => setLoadingLocations(false));
   }, []);
 
-  const handleFiles = async (event) => {
+  const totalAttachmentBytes = attachments.reduce((sum, file) => sum + file.size, 0) + (stockAttachment?.size || 0);
+  const attachmentCount = attachments.length + (stockAttachment ? 1 : 0);
+
+  const handleFiles = async event => {
     const selected = Array.from(event.target.files || []);
     event.target.value = '';
-    if (attachments.length + selected.length > 5) return setStatus({ type: 'error', message: 'You can attach up to 5 files.' });
+    if (attachmentCount + selected.length > MAX_ATTACHMENTS) return setStatus({ type: 'error', message: 'You can attach up to 5 files, including the stock workbook.' });
     try {
       const next = [];
       for (const file of selected) {
-        if (file.size > MAX_FILE) throw new Error(`${file.name} is larger than 5 MB.`);
+        if (file.size > MAX_FILE) throw new Error(file.name + ' is larger than 5 MB.');
         next.push(await readFile(file));
       }
-      if (attachments.reduce((sum, file) => sum + file.size, 0) + next.reduce((sum, file) => sum + file.size, 0) > 8 * 1024 * 1024) throw new Error('Total attachment size must not exceed 8 MB.');
+      if (totalAttachmentBytes + next.reduce((sum, file) => sum + file.size, 0) > MAX_TOTAL) throw new Error('Total attachment size must not exceed 8 MB.');
       setAttachments(current => [...current, ...next]);
       setStatus(null);
     } catch (error) { setStatus({ type: 'error', message: error.message || 'Unable to read attachment.' }); }
+  };
+
+  const generateStockWorkbook = async () => {
+    if (!selectedLocation) return setStatus({ type: 'error', message: 'Select a location first.' });
+    setGeneratingWorkbook(true);
+    setStatus(null);
+    try {
+      const location = locations.find(item => String(item.id) === String(selectedLocation));
+      const response = await downloadLocationStockWorkbook(selectedLocation);
+      const filename = getDownloadFilename(response, 'UnoTrace-Stock-' + (location?.location_name || 'Location') + '.xlsx');
+      const file = new File([response.data], filename, { type: WORKBOOK_MIME });
+      const prepared = await readFile(file);
+      const otherBytes = attachments.reduce((sum, item) => sum + item.size, 0);
+      if (file.size > MAX_FILE) throw new Error('The generated workbook exceeds the 5 MB per-file attachment limit.');
+      if (attachments.length + 1 > MAX_ATTACHMENTS) throw new Error('Remove an attachment first. You can attach up to 5 files.');
+      if (otherBytes + file.size > MAX_TOTAL) throw new Error('The workbook would exceed the 8 MB total attachment limit. Remove another attachment first.');
+      downloadBlob(response.data, filename);
+      setStockAttachment(prepared);
+      setStatus({ type: 'success', message: filename + ' downloaded and attached. Edit it in Excel, then use Replace workbook to attach your revised copy.' });
+    } catch (error) {
+      setStatus({ type: 'error', message: error.response?.data?.error || error.message || 'Could not generate the location workbook.' });
+    } finally { setGeneratingWorkbook(false); }
+  };
+
+  const replaceStockWorkbook = async event => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.xlsx')) return setStatus({ type: 'error', message: 'Please select the revised .xlsx workbook.' });
+    if (file.size > MAX_FILE) return setStatus({ type: 'error', message: 'The revised workbook must be 5 MB or smaller.' });
+    if (!stockAttachment) return setStatus({ type: 'error', message: 'Generate a stock workbook before replacing it.' });
+    const otherBytes = attachments.reduce((sum, item) => sum + item.size, 0);
+    if (otherBytes + file.size > MAX_TOTAL) return setStatus({ type: 'error', message: 'The revised workbook would exceed the 8 MB total attachment limit.' });
+    try {
+      const prepared = await readFile(file);
+      setStockAttachment(prepared);
+      setStatus({ type: 'success', message: 'Revised workbook attached. The original generated workbook has been replaced.' });
+    } catch {
+      setStatus({ type: 'error', message: 'Could not read the revised workbook.' });
+    }
   };
 
   const format = command => {
@@ -65,9 +141,10 @@ export default function MailComposerStock() {
     if (!subject.trim() || !bodyText.trim()) return setStatus({ type: 'error', message: 'Subject and message are required.' });
     setSending(true); setStatus(null);
     try {
-      await sendComposedEmail({ to, cc, bcc, subject, body: bodyText, bodyHtml, attachments: attachments.map(({ name, contentType, contentBase64 }) => ({ name, contentType, contentBase64 })) });
+      const allAttachments = [...attachments, ...(stockAttachment ? [stockAttachment] : [])];
+      await sendComposedEmail({ to, cc, bcc, subject, body: bodyText, bodyHtml, attachments: allAttachments.map(({ name, contentType, contentBase64 }) => ({ name, contentType, contentBase64 })) });
       setStatus({ type: 'success', message: 'Email sent successfully. The delivery has been added to the email log.' });
-      setTo(''); setCc(''); setBcc(''); setSubject(''); setBody(''); setAttachments([]);
+      setTo(''); setCc(''); setBcc(''); setSubject(''); setBody(''); setAttachments([]); setStockAttachment(null);
       if (editorRef.current) editorRef.current.innerHTML = '';
     } catch (error) { setStatus({ type: 'error', message: error.response?.data?.error || 'Email could not be sent. Check the delivery log.' }); }
     finally { setSending(false); }
@@ -90,7 +167,7 @@ export default function MailComposerStock() {
     try {
       const { data } = await sendDailyStockEmailNow();
       const result = data.result || {};
-      setStatus({ type: result.failed ? 'warning' : 'success', message: `Stock report run finished: ${result.sent || 0} location(s) sent, ${result.skipped || 0} skipped, ${result.failed || 0} failed.` });
+      setStatus({ type: result.failed ? 'warning' : 'success', message: 'Stock report run finished: ' + (result.sent || 0) + ' location(s) sent, ' + (result.skipped || 0) + ' skipped, ' + (result.failed || 0) + ' failed.' });
     } catch (error) { setStatus({ type: 'error', message: error.response?.data?.error || 'Stock report could not be sent.' }); }
     finally { setRunningStock(false); }
   };
@@ -120,18 +197,45 @@ export default function MailComposerStock() {
               <Box ref={editorRef} contentEditable suppressContentEditableWarning onInput={event => setBody(event.currentTarget.innerText)}
                 sx={{ minHeight: 220, p: 2, outline: 0, fontSize: 14, lineHeight: 1.7, '&:empty:before': { content: '"Write your email..."', color: 'text.disabled', pointerEvents: 'none' } }} />
             </Box>
+
+            <Card variant="outlined" sx={{ borderRadius: 2, bgcolor: 'action.hover' }}>
+              <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ xs: 'stretch', sm: 'center' }}>
+                  <Box sx={{ flex: 1, minWidth: 220 }}>
+                    <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
+                      <TableView color="success" fontSize="small" />
+                      <Typography fontWeight={700}>Location stock workbook</Typography>
+                    </Stack>
+                    <Typography variant="caption" color="text.secondary">Generate a location-specific Excel file. It downloads to your device and is attached to this email automatically.</Typography>
+                  </Box>
+                  <TextField select size="small" label="Location" value={selectedLocation} onChange={e => setSelectedLocation(e.target.value)} disabled={loadingLocations || generatingWorkbook} sx={{ minWidth: { xs: '100%', sm: 220 } }}>
+                    {locations.map(location => <MenuItem key={location.id} value={String(location.id)}>{location.location_name} ({location.location_code})</MenuItem>)}
+                  </TextField>
+                  <Button variant="contained" startIcon={generatingWorkbook ? <CircularProgress size={16} color="inherit" /> : <Download />} onClick={generateStockWorkbook} disabled={loadingLocations || !selectedLocation || generatingWorkbook}>
+                    {generatingWorkbook ? 'Generating…' : 'Generate & attach'}
+                  </Button>
+                </Stack>
+                {stockAttachment && (
+                  <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'stretch', sm: 'center' }} spacing={1} sx={{ mt: 1.5 }}>
+                    <Chip color="success" variant="outlined" icon={<TableView />} label={stockAttachment.name + ' · ' + (stockAttachment.size / 1024).toFixed(0) + ' KB'} sx={{ maxWidth: '100%' }} />
+                    <input ref={replaceInputRef} hidden type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={replaceStockWorkbook} />
+                    <Button size="small" variant="outlined" startIcon={<FileUpload />} onClick={() => replaceInputRef.current?.click()}>Replace workbook</Button>
+                    <Button size="small" color="error" onClick={() => setStockAttachment(null)}>Remove workbook</Button>
+                  </Stack>
+                )}
+                <Typography variant="caption" display="block" color="text.secondary" sx={{ mt: 1 }}>Edit the downloaded file in Excel, then replace the attached copy with your revised .xlsx file before sending.</Typography>
+              </CardContent>
+            </Card>
+
             <input ref={fileInputRef} hidden type="file" multiple accept={ACCEPTED} onChange={handleFiles} />
             <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1}>
-              <Button sx={{marginRight:2}} variant="outlined" startIcon={<AttachFile />} onClick={() => fileInputRef.current?.click()}>Attach files</Button>
-              <Typography sx={{alignSelf: 'center'}} variant="caption" color="text.secondary">Up to 5 files · 5 MB each · 8 MB total</Typography>
+              <Button sx={{ marginRight: 2 }} variant="outlined" startIcon={<AttachFile />} onClick={() => fileInputRef.current?.click()}>Attach files</Button>
+              <Typography sx={{ alignSelf: 'center' }} variant="caption" color="text.secondary">Up to 5 files · 5 MB each · 8 MB total (including stock workbook)</Typography>
             </Stack>
-            {!!attachments.length && 
-            <Stack
-              direction="row"
-              flexWrap="nowrap"
-              gap={1}
-              sx={{ overflowX: 'auto', flexShrink: 0, pb: 1, '& .MuiChip-root': { flexShrink: 0 } }}
-            >{attachments.map((file, index) => <Chip key={`${file.name}-${index}`} label={`${file.name} · ${(file.size / 1024).toFixed(0)} KB`} onDelete={() => setAttachments(items => items.filter((_, i) => i !== index))} />)}</Stack>}
+            {!!attachments.length &&
+              <Stack direction="row" flexWrap="nowrap" gap={1} sx={{ overflowX: 'auto', flexShrink: 0, pb: 1, '& .MuiChip-root': { flexShrink: 0 } }}>
+                {attachments.map((file, index) => <Chip key={file.name + '-' + index} label={file.name + ' · ' + (file.size / 1024).toFixed(0) + ' KB'} onDelete={() => setAttachments(items => items.filter((_, i) => i !== index))} />)}
+              </Stack>}
             <Divider />
             <Stack direction="row" justifyContent="flex-end"><Button variant="contained" startIcon={sending ? <CircularProgress size={16} color="inherit" /> : <Send />} onClick={send} disabled={sending}>{sending ? 'Sending…' : 'Send email'}</Button></Stack>
           </Stack>
