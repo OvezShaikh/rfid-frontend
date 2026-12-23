@@ -78,12 +78,12 @@ function SidebarInner({ collapsed, onClose, animate = true }) {
       items.push({ label: 'Challans', path: '/challans', icon: <ReceiptLong fontSize="small" /> });
       items.push({ label: 'History', path: '/history', icon: <HistoryIcon fontSize="small" /> });
       items.push({ label: 'Warehouse Sandbox', path: '/rfid-warehouse-sandbox', icon: <PrecisionManufacturing fontSize="small" /> });
+      items.push({ label: 'Email Settings', path: '/email-settings', icon: <Email fontSize="small" /> });
     }
     if (roleId === 1) {
       items.push({ label: 'Clients', path: '/clients', icon: <Business fontSize="small" /> });
       items.push({ label: 'Devices', path: '/devices', icon: <Router fontSize="small" /> });
       items.push({ label: 'Users', path: '/users', icon: <People fontSize="small" /> });
-      items.push({ label: 'Email Settings', path: '/email-settings', icon: <Email fontSize="small" /> });
     }
     return items;
   }, [roleId]);

@@ -71,7 +71,7 @@ export default function AppRouting() {
           <Route path="/whatsapp" element={<RoleRoute allowedRoles={[1, 2]}><WhatsAppBot /></RoleRoute>} />
           <Route path="/devices" element={<RoleRoute allowedRoles={[1]}><Devices /></RoleRoute>} />
           <Route path="/clients" element={<RoleRoute allowedRoles={[1]}><Clients /></RoleRoute>} />
-          <Route path="/email-settings" element={<RoleRoute allowedRoles={[1]}><EmailSettingsPage /></RoleRoute>} />
+          <Route path="/email-settings" element={<RoleRoute allowedRoles={[1, 2]}><EmailSettingsPage /></RoleRoute>} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
