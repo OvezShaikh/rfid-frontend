@@ -92,3 +92,8 @@ export const getEmailLog = (params) => api.get('/email-log', { params });
 export const testTrigger = (data) => api.post('/email-trigger/test', data);
 export const retryEmail = (id) => api.post(`/email-log/${id}/retry`);
 export const bulkCreateAssets = (assets) => api.post('/assets/bulk', { assets });
+
+export const sendComposedEmail = (data) => api.post('/email-compose/send', data);
+export const getDailyStockEmailSchedule = () => api.get('/email-stock/schedule');
+export const saveDailyStockEmailSchedule = (data) => api.put('/email-stock/schedule', data);
+export const sendDailyStockEmailNow = () => api.post('/email-stock/send-now');
