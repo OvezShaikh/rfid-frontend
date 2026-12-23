@@ -48,6 +48,7 @@ export default function MailComposerStock() {
   const [showBcc, setShowBcc] = useState(false);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
+  const [templateRefresh, setTemplateRefresh] = useState(0);
   const [attachments, setAttachments] = useState([]);
   const [stockAttachment, setStockAttachment] = useState(null);
   const [locations, setLocations] = useState([]);
@@ -79,7 +80,7 @@ export default function MailComposerStock() {
       editorRef.current.innerHTML = message;
       setBody(editorRef.current.innerText || '');
     }
-  }, [selectedLocation, locations]);
+  }, [selectedLocation, locations, templateRefresh]);
 
   useEffect(() => {
     getDailyStockEmailSchedule().then(({ data }) => setSchedule(data))
@@ -167,8 +168,10 @@ export default function MailComposerStock() {
       const allAttachments = [...attachments, ...(stockAttachment ? [stockAttachment] : [])];
       await sendComposedEmail({ to, cc, bcc, subject, body: bodyText, bodyHtml, attachments: allAttachments.map(({ name, contentType, contentBase64 }) => ({ name, contentType, contentBase64 })) });
       setStatus({ type: 'success', message: 'Email sent successfully. The delivery has been added to the email log.' });
-      setTo(''); setCc(''); setBcc(''); setSubject(''); setBody(''); setAttachments([]); setStockAttachment(null);
-      if (editorRef.current) editorRef.current.innerHTML = '';
+      setTo(''); setCc(''); setBcc(''); setAttachments([]); setStockAttachment(null);
+      subjectEditedRef.current = false;
+      bodyEditedRef.current = false;
+      setTemplateRefresh(value => value + 1);
     } catch (error) { setStatus({ type: 'error', message: error.response?.data?.error || 'Email could not be sent. Check the delivery log.' }); }
     finally { setSending(false); }
   };
