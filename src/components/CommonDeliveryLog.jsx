@@ -13,7 +13,7 @@ const statusLabel = (status) => status === 'simulated' ? 'Legacy record' : statu
 
 const getRecipientParts = (recipient) => {
   if (!recipient) return [];
-  return String(recipient).split(/[;,]\\s*/).map((value) => value.trim()).filter(Boolean);
+  return String(recipient).split(/[;,]\s*/).map((value) => value.trim()).filter(Boolean);
 };
 
 export default function CommonDeliveryLog() {
