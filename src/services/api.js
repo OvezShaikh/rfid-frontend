@@ -93,6 +93,16 @@ export const testTrigger = (data) => api.post('/email-trigger/test', data);
 export const retryEmail = (id) => api.post(`/email-log/${id}/retry`);
 export const bulkCreateAssets = (assets) => api.post('/assets/bulk', { assets });
 
+
+export const getSmsSettings = () => api.get('/sms/settings');
+export const saveSmsSettings = (data) => api.put('/sms/settings', data);
+export const getSmsTemplates = () => api.get('/sms/templates');
+export const createSmsTemplate = (data) => api.post('/sms/templates', data);
+export const updateSmsTemplate = (id, data) => api.put(`/sms/templates/${id}`, data);
+export const deleteSmsTemplate = (id) => api.delete(`/sms/templates/${id}`);
+export const sendSmsMessage = (data) => api.post('/sms/send', data);
+export const getSmsLogs = (params) => api.get('/sms/logs', { params });
+
 export const sendComposedEmail = (data) => api.post('/email-compose/send', data);
 export const getDailyStockEmailSchedule = () => api.get('/email-stock/schedule');
 export const saveDailyStockEmailSchedule = (data) => api.put('/email-stock/schedule', data);
