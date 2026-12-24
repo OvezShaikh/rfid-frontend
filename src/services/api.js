@@ -74,6 +74,7 @@ export const getDevices = () => api.get('/devices');
 export const getDeviceById = (id) => api.get(`/devices/${id}`);
 export const createDevice = (data) => api.post('/devices', data);
 export const getClients = () => api.get('/clients');
+export const getClientRecipientDirectory = () => api.get('/clients/recipient-directory');
 export const createClient = (data) => api.post('/clients', data);
 export const updateClient = (id, data) => api.put(`/clients/${id}`, data);
 export const deleteClient = (id) => api.delete(`/clients/${id}`);
