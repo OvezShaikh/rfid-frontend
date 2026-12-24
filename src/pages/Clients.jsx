@@ -5,9 +5,9 @@ import {
   TextField, MenuItem, Alert, Snackbar, InputAdornment, IconButton, Divider
 } from '@mui/material';
 import { 
-  Add, Business, Person, Email, Phone, Place, Search, Clear, CheckCircle, ErrorOutlined, CorporateFare
+  Add, Business, Person, Email, Phone, Place, Search, Clear, CheckCircle, ErrorOutlined, CorporateFare, Edit
 } from '@mui/icons-material';
-import { getClients, getLocations, createClient } from '../services/api';
+import { getClients, getLocations, createClient, updateClient } from '../services/api';
 import ClientContactsDialog from '../components/ClientContactsDialog';
 
 export default function Clients() {
@@ -17,13 +17,14 @@ export default function Clients() {
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [contactsClient, setContactsClient] = useState(null);
+  const [editingClientId, setEditingClientId] = useState(null);
 
   // Modal State
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [formData, setFormData] = useState({ 
-    name: '', contact_person: '', email: '', phone: '', location_id: '' 
+    name: '', contact_person: '', email: '', phone: '', location_id: '', status: 'active' 
   });
 
   // Toast State
@@ -49,6 +50,20 @@ export default function Clients() {
     }
   };
 
+  const openAddDialog = () => {
+    setEditingClientId(null);
+    setFormData({ name: '', contact_person: '', email: '', phone: '', location_id: '', status: 'active' });
+    setFormError('');
+    setOpen(true);
+  };
+
+  const openEditDialog = (client) => {
+    setEditingClientId(client.id);
+    setFormData({ name: client.name || '', contact_person: client.contact_person || '', email: client.email || '', phone: client.phone || '', location_id: client.location_id ?? '', status: client.status || 'active' });
+    setFormError('');
+    setOpen(true);
+  };
+
   const handleSave = async () => {
     if (!formData.name.trim()) {
       setFormError('Client Name is required.');
@@ -59,10 +74,12 @@ export default function Clients() {
     setFormError('');
     
     try {
-      await createClient(formData);
+      if (editingClientId) await updateClient(editingClientId, formData);
+      else await createClient(formData);
       setOpen(false);
-      setToast({ open: true, message: 'Client added successfully!', severity: 'success' });
-      setFormData({ name: '', contact_person: '', email: '', phone: '', location_id: '' });
+      setToast({ open: true, message: editingClientId ? 'Client updated successfully!' : 'Client added successfully!', severity: 'success' });
+      setEditingClientId(null);
+      setFormData({ name: '', contact_person: '', email: '', phone: '', location_id: '', status: 'active' });
       fetchData();
     } catch (err) {
       setFormError(err.response?.data?.error || "Failed to add client.");
@@ -140,7 +157,7 @@ export default function Clients() {
           <Button 
             variant="contained" 
             startIcon={<Add />} 
-            onClick={() => setOpen(true)}
+            onClick={openAddDialog}
             disableElevation
             sx={{ 
               textTransform: 'none', 
@@ -170,12 +187,13 @@ export default function Clients() {
               <TableCell sx={headerCellStyle}>Contact Info</TableCell>
               <TableCell sx={headerCellStyle}>Linked Location</TableCell>
               <TableCell sx={headerCellStyle} align="center">Status</TableCell>
+              <TableCell sx={headerCellStyle} align="center">Actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {filteredClients.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} align="center" sx={{ py: 10, borderBottom: 'none' }}>
+                <TableCell colSpan={6} align="center" sx={{ py: 10, borderBottom: 'none' }}>
                   <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                     <Box sx={{ p: 2, bgcolor: '#F8FAFC', borderRadius: '50%', mb: 2 }}>
                       <CorporateFare sx={{ fontSize: 40, color: '#98A2B3' }} />
@@ -249,6 +267,9 @@ export default function Clients() {
                       Manage Contacts
                     </Button>
                   </TableCell>
+                  <TableCell align="center">
+                    <Button size="small" startIcon={<Edit />} onClick={() => openEditDialog(client)} sx={{ textTransform: 'none', fontWeight: 600 }}>Edit</Button>
+                  </TableCell>
                 </TableRow>
               ))
             )}
@@ -265,7 +286,7 @@ export default function Clients() {
         PaperProps={{ sx: { borderRadius: 3, boxShadow: '0px 20px 40px rgba(0,0,0,0.1)' } }}
       >
         <DialogTitle sx={{ fontWeight: 700, pt: 3, px: 3, color: '#0F172A' }}>
-          Add New Client
+          {editingClientId ? 'Edit Client Details' : 'Add New Client'}
         </DialogTitle>
         <DialogContent sx={{ px: 3, pt: '16px !important' }}>
           {formError && <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>{formError}</Alert>}
@@ -293,6 +314,13 @@ export default function Clients() {
                 slotProps={{ input: { startAdornment: <InputAdornment position="start"><Phone sx={{ color: '#98A2B3' }} /></InputAdornment> } }}
               />
             </Box>
+            <TextField
+              select label="Client Status" fullWidth
+              value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+            >
+              <MenuItem value="active">Active</MenuItem>
+              <MenuItem value="inactive">Inactive</MenuItem>
+            </TextField>
             <TextField
               select label="Linked Delivery Location" fullWidth
               value={formData.location_id} onChange={(e) => setFormData({ ...formData, location_id: e.target.value })}
@@ -322,7 +350,7 @@ export default function Clients() {
             startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <CheckCircle />}
             sx={{ textTransform: 'none', fontWeight: 600, px: 3, bgcolor: '#0F172A', '&:hover': { bgcolor: '#1E293B' } }}
           >
-            {saving ? 'Saving...' : 'Save Client'}
+            {saving ? 'Saving...' : editingClientId ? 'Save Changes' : 'Save Client'}
           </Button>
         </DialogActions>
       </Dialog>
