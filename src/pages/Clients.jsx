@@ -3,7 +3,7 @@ import {
   Box, Typography, Card, Button, Table, TableBody, TableCell, TableHead, TableRow,
   Chip, CircularProgress, Dialog, DialogTitle, DialogContent, DialogActions,
   TextField, MenuItem, Alert, Snackbar, InputAdornment, IconButton,
-  TableContainer, Stack
+  TableContainer, Stack, useMediaQuery, useTheme
 } from '@mui/material';
 import {
   Add, Business, Person, Email, Phone, Place, Search, Clear, CheckCircle,
@@ -12,9 +12,19 @@ import {
 import { getClients, getLocations, createClient, updateClient } from '../services/api';
 import ClientContactsDialog from '../components/ClientContactsDialog';
 
-const inputAdornment = (Icon) => <InputAdornment position="start"><Icon sx={{ color: '#98A2B3' }} /></InputAdornment>;
+const inputAdornment = (Icon) => (
+  <InputAdornment position="start"><Icon sx={{ color: '#98A2B3' }} /></InputAdornment>
+);
+
+const surfaceSx = {
+  borderColor: '#E4E7EC',
+  borderRadius: 3,
+  boxShadow: '0 1px 3px rgba(16,24,40,0.05)'
+};
 
 export default function Clients() {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [clients, setClients] = useState([]);
   const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -105,161 +115,404 @@ export default function Clients() {
   });
 
   const headerCell = {
-    color: '#667085', backgroundColor: '#F9FAFB', fontWeight: 700,
-    fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em',
-    py: 1.75, borderBottom: '1px solid #EAECF0', whiteSpace: 'nowrap'
+    color: '#667085',
+    backgroundColor: '#F8FAFC',
+    fontWeight: 750,
+    fontSize: 11,
+    textTransform: 'uppercase',
+    letterSpacing: '0.055em',
+    py: 1.8,
+    borderBottom: '1px solid #EAECF0',
+    whiteSpace: 'nowrap'
   };
 
+  const renderClientActions = (client, compact = false) => (
+    <Stack
+      direction="row"
+      spacing={1}
+      alignItems="center"
+      sx={{ width: '100%', justifyContent: compact ? 'stretch' : 'flex-end' }}
+    >
+      <Button
+        size="small"
+        variant="outlined"
+        startIcon={<ContactsOutlined />}
+        onClick={() => setContactsClient(client)}
+        sx={{
+          flex: compact ? 1 : '0 0 auto',
+          minWidth: 0,
+          minHeight: 36,
+          px: 1.5,
+          textTransform: 'none',
+          borderRadius: 2,
+          fontWeight: 700,
+          whiteSpace: 'nowrap',
+          borderColor: '#D0D5DD',
+          color: '#344054',
+          '&:hover': { borderColor: '#98A2B3', bgcolor: '#F9FAFB' }
+        }}
+      >
+        Manage contacts
+      </Button>
+      <IconButton
+        size="small"
+        aria-label={`Edit ${client.name}`}
+        onClick={() => openEditDialog(client)}
+        sx={{
+          width: 36,
+          height: 36,
+          flex: '0 0 36px',
+          border: '1px solid #EAECF0',
+          borderRadius: 2,
+          color: '#475467',
+          '&:hover': { bgcolor: '#F2F4F7' }
+        }}
+      >
+        <Edit fontSize="small" />
+      </IconButton>
+    </Stack>
+  );
+
   if (loading) {
-    return <Box sx={{ minHeight: '55vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}><CircularProgress size={30} /></Box>;
+    return (
+      <Box sx={{ minHeight: '55vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+        <CircularProgress size={30} />
+      </Box>
+    );
   }
 
   return (
-    <Box sx={{ maxWidth: 1600, mx: 'auto' }}>
-      <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', md: 'flex-end' }} spacing={2.5} sx={{ mb: 3 }}>
-        <Box>
-          <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 0.75 }}>
-            <Box sx={{ width: 40, height: 40, borderRadius: 2, bgcolor: '#EEF2FF', display: 'grid', placeItems: 'center' }}>
-              <Business sx={{ color: '#4F46E5' }} />
+    <Box sx={{ width: '100%', maxWidth: 1600, minWidth: 0, mx: 'auto', pb: 3, overflowX: 'clip' }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ xs: 'flex-start', sm: 'center' }}
+        spacing={2}
+        sx={{ mb: 2.5 }}
+      >
+        <Box sx={{ minWidth: 0 }}>
+          <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 0.65 }}>
+            <Box sx={{
+              width: 42, height: 42, flex: '0 0 42px', borderRadius: 2.5,
+              bgcolor: '#EEF2FF', display: 'grid', placeItems: 'center'
+            }}>
+              <Business sx={{ color: '#4F46E5', fontSize: 22 }} />
             </Box>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#101828', letterSpacing: '-0.04em' }}>Client Directory</Typography>
+            <Typography
+              variant="h4"
+              sx={{ fontWeight: 800, color: '#101828', letterSpacing: '-0.035em', fontSize: { xs: 25, sm: 30, md: 32 } }}
+            >
+              Client Directory
+            </Typography>
           </Stack>
-          <Typography variant="body2" color="text.secondary">
-            Maintain customer profiles, linked delivery locations and notification recipients.
+          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
+            Manage customer profiles, delivery locations and notification recipients.
           </Typography>
         </Box>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25}>
-          <TextField
-            size="small" placeholder="Search clients, contacts or locations…" value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)} sx={{ width: { xs: '100%', sm: 310 }, bgcolor: '#fff' }}
-            InputProps={{
-              startAdornment: <InputAdornment position="start"><Search sx={{ color: '#98A2B3' }} /></InputAdornment>,
-              endAdornment: searchQuery ? <InputAdornment position="end"><IconButton size="small" onClick={() => setSearchQuery('')}><Clear fontSize="small" /></IconButton></InputAdornment> : null
-            }}
-          />
-          <Button variant="contained" startIcon={<Add />} onClick={openAddDialog} disableElevation
-            sx={{ minHeight: 40, px: 2.5, borderRadius: 2, textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}>
-            Add client
-          </Button>
-        </Stack>
+        <Button
+          variant="contained"
+          startIcon={<Add />}
+          onClick={openAddDialog}
+          disableElevation
+          sx={{
+            minHeight: 42,
+            minWidth: { xs: '100%', sm: 132 },
+            px: 2.25,
+            borderRadius: 2,
+            textTransform: 'none',
+            fontWeight: 750,
+            whiteSpace: 'nowrap',
+            flex: '0 0 auto'
+          }}
+        >
+          Add client
+        </Button>
       </Stack>
 
       {error && <Alert severity="error" icon={<ErrorOutlined />} sx={{ mb: 2.5 }}>{error}</Alert>}
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2.5 }}>
-        <Card variant="outlined" sx={{ flex: 1, p: 2, borderRadius: 2.5, borderColor: '#EAECF0', boxShadow: 'none' }}>
-          <Typography variant="caption" color="text.secondary" fontWeight={700}>TOTAL CLIENTS</Typography>
-          <Typography variant="h5" fontWeight={800} color="#101828" sx={{ mt: 0.5 }}>{clients.length}</Typography>
-        </Card>
-        <Card variant="outlined" sx={{ flex: 1, p: 2, borderRadius: 2.5, borderColor: '#EAECF0', boxShadow: 'none' }}>
-          <Typography variant="caption" color="text.secondary" fontWeight={700}>ACTIVE CLIENTS</Typography>
-          <Typography variant="h5" fontWeight={800} color="#027A48" sx={{ mt: 0.5 }}>{clients.filter(c => c.status === 'active').length}</Typography>
-        </Card>
-        <Card variant="outlined" sx={{ flex: 1, p: 2, borderRadius: 2.5, borderColor: '#EAECF0', boxShadow: 'none' }}>
-          <Typography variant="caption" color="text.secondary" fontWeight={700}>LINKED LOCATIONS</Typography>
-          <Typography variant="h5" fontWeight={800} color="#175CD3" sx={{ mt: 0.5 }}>{clients.filter(c => c.location_id || c.location_name).length}</Typography>
-        </Card>
-      </Stack>
-
-      <Card variant="outlined" sx={{ borderRadius: 2.5, borderColor: '#EAECF0', boxShadow: '0 4px 18px rgba(16,24,40,0.04)', overflow: 'hidden' }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={0.5} sx={{ px: 2.5, py: 2, borderBottom: '1px solid #EAECF0' }}>
-          <Box>
-            <Typography fontWeight={750} color="#101828">Customers</Typography>
-            <Typography variant="caption" color="text.secondary">{filteredClients.length} of {clients.length} clients</Typography>
-          </Box>
-          <Typography variant="caption" color="text.secondary">Manage each customer's notification contacts from the Actions column.</Typography>
+      <Card variant="outlined" sx={{ ...surfaceSx, p: { xs: 1.5, sm: 2 }, mb: 2.5, overflow: 'visible' }}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1.25}
+          alignItems="stretch"
+          sx={{ width: '100%', minWidth: 0 }}
+        >
+          <TextField
+            fullWidth
+            size="small"
+            placeholder="Search clients, contacts or locations"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            sx={{
+              flex: '1 1 360px',
+              minWidth: 0,
+              '& .MuiOutlinedInput-root': {
+                minHeight: 42,
+                bgcolor: '#FFFFFF',
+                borderRadius: 2
+              },
+              '& .MuiOutlinedInput-notchedOutline': { borderColor: '#D0D5DD' },
+              '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#98A2B3' },
+              '& .MuiInputBase-input': { minWidth: 0 }
+            }}
+            InputProps={{
+              startAdornment: <InputAdornment position="start"><Search sx={{ color: '#98A2B3' }} /></InputAdornment>,
+              endAdornment: searchQuery ? (
+                <InputAdornment position="end">
+                  <IconButton size="small" aria-label="Clear search" onClick={() => setSearchQuery('')}>
+                    <Clear fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ) : null
+            }}
+          />
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ alignSelf: { xs: 'flex-start', sm: 'center' }, whiteSpace: 'nowrap', px: 0.5 }}
+          >
+            {filteredClients.length} {filteredClients.length === 1 ? 'result' : 'results'}
+          </Typography>
         </Stack>
-        <TableContainer sx={{ overflowX: 'auto' }}>
-          <Table sx={{ minWidth: 980 }}>
-            <TableHead>
-              <TableRow>
-                <TableCell sx={headerCell}>Client</TableCell>
-                <TableCell sx={headerCell}>Primary contact</TableCell>
-                <TableCell sx={headerCell}>Contact information</TableCell>
-                <TableCell sx={headerCell}>Delivery location</TableCell>
-                <TableCell sx={headerCell} align="center">Status</TableCell>
-                <TableCell sx={headerCell} align="right">Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {filteredClients.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ py: 8, borderBottom: 0 }}>
-                    <Box sx={{ display: 'grid', placeItems: 'center', gap: 1 }}>
-                      <Box sx={{ width: 52, height: 52, borderRadius: '50%', bgcolor: '#F2F4F7', display: 'grid', placeItems: 'center' }}>
-                        <CorporateFare sx={{ fontSize: 26, color: '#98A2B3' }} />
-                      </Box>
-                      <Typography fontWeight={700} color="#344054">{searchQuery ? 'No matching clients' : 'No clients added yet'}</Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {searchQuery ? 'Try a different search term.' : 'Add your first client to build the customer directory.'}
-                      </Typography>
-                    </Box>
-                  </TableCell>
-                </TableRow>
-              ) : filteredClients.map((client) => (
-                <TableRow key={client.id} hover sx={{ '&:last-child td': { borderBottom: 0 } }}>
-                  <TableCell sx={{ py: 2.25, minWidth: 190 }}>
-                    <Stack direction="row" spacing={1.25} alignItems="center">
-                      <Box sx={{ width: 36, height: 36, flexShrink: 0, borderRadius: 1.75, bgcolor: '#F2F4FF', display: 'grid', placeItems: 'center' }}>
-                        <Business sx={{ fontSize: 19, color: '#4F46E5' }} />
-                      </Box>
-                      <Box sx={{ minWidth: 0 }}>
-                        <Typography fontWeight={750} color="#101828" sx={{ overflowWrap: 'anywhere' }}>{client.name}</Typography>
-                        <Typography variant="caption" color="text.secondary">Client ID · {client.id}</Typography>
-                      </Box>
-                    </Stack>
-                  </TableCell>
-                  <TableCell sx={{ minWidth: 150 }}>
-                    <Stack direction="row" spacing={0.75} alignItems="center">
-                      <Person sx={{ fontSize: 16, color: '#98A2B3' }} />
-                      <Typography variant="body2" color="#344054">{client.contact_person || '—'}</Typography>
-                    </Stack>
-                  </TableCell>
-                  <TableCell sx={{ minWidth: 205 }}>
-                    <Stack spacing={0.65}>
-                      {client.email && <Stack direction="row" spacing={0.75} alignItems="center"><Email sx={{ fontSize: 15, color: '#98A2B3' }} /><Typography variant="body2" color="#475467" sx={{ overflowWrap: 'anywhere' }}>{client.email}</Typography></Stack>}
-                      {client.phone && <Stack direction="row" spacing={0.75} alignItems="center"><Phone sx={{ fontSize: 15, color: '#98A2B3' }} /><Typography variant="body2" color="#475467">{client.phone}</Typography></Stack>}
-                      {!client.email && !client.phone && <Typography variant="body2" color="text.disabled">Not provided</Typography>}
-                    </Stack>
-                  </TableCell>
-                  <TableCell sx={{ minWidth: 160 }}>
-                    {client.location_name ? (
-                      <Chip icon={<Place sx={{ fontSize: '15px !important' }} />} label={client.location_name} size="small"
-                        sx={{ maxWidth: 180, bgcolor: '#EFF8FF', color: '#175CD3', fontWeight: 650, borderRadius: 1.25 }} />
-                    ) : <Typography variant="body2" color="text.disabled">Not linked</Typography>}
-                  </TableCell>
-                  <TableCell align="center" sx={{ minWidth: 100 }}>
-                    <Chip label={String(client.status || 'inactive').toUpperCase()} size="small"
-                      color={client.status === 'active' ? 'success' : 'default'} variant="outlined"
-                      sx={{ fontWeight: 750, fontSize: 10, letterSpacing: '0.04em' }} />
-                  </TableCell>
-                  <TableCell align="right" sx={{ minWidth: 205 }}>
-                    <Stack direction="row" spacing={0.75} justifyContent="flex-end" alignItems="center">
-                      <Button size="small" variant="outlined" startIcon={<ContactsOutlined />} onClick={() => setContactsClient(client)}
-                        sx={{ textTransform: 'none', borderRadius: 1.5, fontWeight: 700, whiteSpace: 'nowrap', borderColor: '#D0D5DD', color: '#344054' }}>
-                        Manage contacts
-                      </Button>
-                      <IconButton size="small" aria-label={`Edit ${client.name}`} onClick={() => openEditDialog(client)}
-                        sx={{ border: '1px solid #EAECF0', borderRadius: 1.5 }}>
-                        <Edit fontSize="small" />
-                      </IconButton>
-                    </Stack>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
       </Card>
 
-      <Dialog open={open} onClose={() => !saving && setOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle sx={{ fontWeight: 800, color: '#101828', px: 3, pt: 3 }}>
+      <Box sx={{
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' },
+        gap: 1.5,
+        mb: 2.5
+      }}>
+        <Card variant="outlined" sx={{ ...surfaceSx, p: 2 }}>
+          <Typography variant="caption" color="text.secondary" fontWeight={750} letterSpacing="0.04em">TOTAL CLIENTS</Typography>
+          <Typography variant="h5" fontWeight={800} color="#101828" sx={{ mt: 0.5 }}>{clients.length}</Typography>
+        </Card>
+        <Card variant="outlined" sx={{ ...surfaceSx, p: 2 }}>
+          <Typography variant="caption" color="text.secondary" fontWeight={750} letterSpacing="0.04em">ACTIVE CLIENTS</Typography>
+          <Typography variant="h5" fontWeight={800} color="#027A48" sx={{ mt: 0.5 }}>{clients.filter(c => c.status === 'active').length}</Typography>
+        </Card>
+        <Card variant="outlined" sx={{ ...surfaceSx, p: 2 }}>
+          <Typography variant="caption" color="text.secondary" fontWeight={750} letterSpacing="0.04em">LINKED LOCATIONS</Typography>
+          <Typography variant="h5" fontWeight={800} color="#175CD3" sx={{ mt: 0.5 }}>{clients.filter(c => c.location_id || c.location_name).length}</Typography>
+        </Card>
+      </Box>
+
+      <Card variant="outlined" sx={{ ...surfaceSx, overflow: 'hidden' }}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          justifyContent="space-between"
+          alignItems={{ xs: 'flex-start', sm: 'center' }}
+          spacing={0.5}
+          sx={{ px: { xs: 2, sm: 2.5 }, py: 2, borderBottom: '1px solid #EAECF0' }}
+        >
+          <Box>
+            <Typography fontWeight={800} color="#101828">Customers</Typography>
+            <Typography variant="caption" color="text.secondary">
+              Showing {filteredClients.length} of {clients.length} clients
+            </Typography>
+          </Box>
+          <Typography variant="caption" color="text.secondary">
+            Contact recipients and profile actions are available on each client.
+          </Typography>
+        </Stack>
+
+        {filteredClients.length === 0 ? (
+          <Box sx={{ display: 'grid', placeItems: 'center', textAlign: 'center', px: 2, py: 8, gap: 1 }}>
+            <Box sx={{ width: 54, height: 54, borderRadius: '50%', bgcolor: '#F2F4F7', display: 'grid', placeItems: 'center' }}>
+              <CorporateFare sx={{ fontSize: 27, color: '#98A2B3' }} />
+            </Box>
+            <Typography fontWeight={750} color="#344054">
+              {searchQuery ? 'No matching clients' : 'No clients added yet'}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {searchQuery ? 'Try another name, contact, email or location.' : 'Add your first client to start building the directory.'}
+            </Typography>
+            {!searchQuery && (
+              <Button variant="contained" startIcon={<Add />} onClick={openAddDialog} sx={{ mt: 1, textTransform: 'none' }} disableElevation>
+                Add client
+              </Button>
+            )}
+          </Box>
+        ) : isMobile ? (
+          <Stack spacing={0} divider={<Box sx={{ borderBottom: '1px solid #EAECF0' }} />}>
+            {filteredClients.map((client) => (
+              <Box key={client.id} sx={{ p: { xs: 1.75, sm: 2.25 }, minWidth: 0 }}>
+                <Stack direction="row" spacing={1.25} alignItems="flex-start">
+                  <Box sx={{
+                    width: 38, height: 38, flex: '0 0 38px', borderRadius: 2,
+                    bgcolor: '#F2F4FF', display: 'grid', placeItems: 'center'
+                  }}>
+                    <Business sx={{ fontSize: 19, color: '#4F46E5' }} />
+                  </Box>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                    <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography fontWeight={800} color="#101828" sx={{ overflowWrap: 'anywhere' }}>{client.name}</Typography>
+                        <Typography variant="caption" color="text.secondary">Client ID · {client.id}</Typography>
+                      </Box>
+                      <Chip
+                        label={String(client.status || 'inactive').toUpperCase()}
+                        size="small"
+                        color={client.status === 'active' ? 'success' : 'default'}
+                        variant="outlined"
+                        sx={{ fontWeight: 750, fontSize: 9, flex: '0 0 auto' }}
+                      />
+                    </Stack>
+                    <Stack spacing={0.8} sx={{ mt: 1.5 }}>
+                      {client.contact_person && (
+                        <Stack direction="row" spacing={0.8} alignItems="center">
+                          <Person sx={{ fontSize: 16, color: '#98A2B3' }} />
+                          <Typography variant="body2" color="#344054">{client.contact_person}</Typography>
+                        </Stack>
+                      )}
+                      {client.email && (
+                        <Stack direction="row" spacing={0.8} alignItems="flex-start">
+                          <Email sx={{ fontSize: 16, color: '#98A2B3', mt: 0.25 }} />
+                          <Typography variant="body2" color="#475467" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{client.email}</Typography>
+                        </Stack>
+                      )}
+                      {client.phone && (
+                        <Stack direction="row" spacing={0.8} alignItems="center">
+                          <Phone sx={{ fontSize: 16, color: '#98A2B3' }} />
+                          <Typography variant="body2" color="#475467">{client.phone}</Typography>
+                        </Stack>
+                      )}
+                      {client.location_name && (
+                        <Stack direction="row" spacing={0.8} alignItems="center">
+                          <Place sx={{ fontSize: 16, color: '#175CD3' }} />
+                          <Typography variant="body2" color="#175CD3" sx={{ overflowWrap: 'anywhere' }}>{client.location_name}</Typography>
+                        </Stack>
+                      )}
+                      {!client.contact_person && !client.email && !client.phone && !client.location_name && (
+                        <Typography variant="body2" color="text.secondary">No additional contact or location details.</Typography>
+                      )}
+                    </Stack>
+                    <Box sx={{ mt: 1.75, pt: 1.5, borderTop: '1px solid #F2F4F7' }}>
+                      {renderClientActions(client, true)}
+                    </Box>
+                  </Box>
+                </Stack>
+              </Box>
+            ))}
+          </Stack>
+        ) : (
+          <TableContainer sx={{ width: '100%', overflowX: 'auto' }}>
+            <Table sx={{ minWidth: 940, tableLayout: 'fixed' }} aria-label="Client directory">
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={{ ...headerCell, width: '21%' }}>Client</TableCell>
+                  <TableCell sx={{ ...headerCell, width: '16%' }}>Primary contact</TableCell>
+                  <TableCell sx={{ ...headerCell, width: '23%' }}>Contact information</TableCell>
+                  <TableCell sx={{ ...headerCell, width: '15%' }}>Delivery location</TableCell>
+                  <TableCell sx={{ ...headerCell, width: '10%' }} align="center">Status</TableCell>
+                  <TableCell sx={{ ...headerCell, width: '15%' }} align="right">Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {filteredClients.map((client) => (
+                  <TableRow key={client.id} hover sx={{ '&:last-child td': { borderBottom: 0 } }}>
+                    <TableCell sx={{ py: 2.1 }}>
+                      <Stack direction="row" spacing={1.2} alignItems="center" sx={{ minWidth: 0 }}>
+                        <Box sx={{ width: 36, height: 36, flex: '0 0 36px', borderRadius: 1.75, bgcolor: '#F2F4FF', display: 'grid', placeItems: 'center' }}>
+                          <Business sx={{ fontSize: 19, color: '#4F46E5' }} />
+                        </Box>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography fontWeight={750} color="#101828" sx={{ overflowWrap: 'anywhere' }}>{client.name}</Typography>
+                          <Typography variant="caption" color="text.secondary">ID · {client.id}</Typography>
+                        </Box>
+                      </Stack>
+                    </TableCell>
+                    <TableCell>
+                      <Stack direction="row" spacing={0.75} alignItems="center">
+                        <Person sx={{ fontSize: 16, color: '#98A2B3', flex: '0 0 auto' }} />
+                        <Typography variant="body2" color="#344054" sx={{ overflowWrap: 'anywhere' }}>{client.contact_person || '—'}</Typography>
+                      </Stack>
+                    </TableCell>
+                    <TableCell>
+                      <Stack spacing={0.65} sx={{ minWidth: 0 }}>
+                        {client.email && (
+                          <Stack direction="row" spacing={0.75} alignItems="flex-start">
+                            <Email sx={{ fontSize: 15, color: '#98A2B3', mt: 0.25, flex: '0 0 auto' }} />
+                            <Typography variant="body2" color="#475467" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{client.email}</Typography>
+                          </Stack>
+                        )}
+                        {client.phone && (
+                          <Stack direction="row" spacing={0.75} alignItems="center">
+                            <Phone sx={{ fontSize: 15, color: '#98A2B3', flex: '0 0 auto' }} />
+                            <Typography variant="body2" color="#475467">{client.phone}</Typography>
+                          </Stack>
+                        )}
+                        {!client.email && !client.phone && <Typography variant="body2" color="text.disabled">Not provided</Typography>}
+                      </Stack>
+                    </TableCell>
+                    <TableCell>
+                      {client.location_name ? (
+                        <Chip
+                          icon={<Place sx={{ fontSize: '15px !important' }} />}
+                          label={client.location_name}
+                          size="small"
+                          sx={{ maxWidth: '100%', bgcolor: '#EFF8FF', color: '#175CD3', fontWeight: 650, borderRadius: 1.25, '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' } }}
+                        />
+                      ) : <Typography variant="body2" color="text.disabled">Not linked</Typography>}
+                    </TableCell>
+                    <TableCell align="center">
+                      <Chip
+                        label={String(client.status || 'inactive').toUpperCase()}
+                        size="small"
+                        color={client.status === 'active' ? 'success' : 'default'}
+                        variant="outlined"
+                        sx={{ fontWeight: 750, fontSize: 10, letterSpacing: '0.035em' }}
+                      />
+                    </TableCell>
+                    <TableCell sx={{ pl: 1, pr: 2 }} align="right">
+                      <Stack direction="row" spacing={0.75} justifyContent="flex-end" alignItems="center">
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          startIcon={<ContactsOutlined />}
+                          onClick={() => setContactsClient(client)}
+                          sx={{
+                            minWidth: 0, px: 1.15, minHeight: 34,
+                            textTransform: 'none', borderRadius: 1.75, fontWeight: 700,
+                            whiteSpace: 'nowrap', borderColor: '#D0D5DD', color: '#344054',
+                            fontSize: 12
+                          }}
+                        >
+                          Manage
+                        </Button>
+                        <IconButton
+                          size="small"
+                          aria-label={`Edit ${client.name}`}
+                          onClick={() => openEditDialog(client)}
+                          sx={{ width: 34, height: 34, border: '1px solid #EAECF0', borderRadius: 1.75 }}
+                        >
+                          <Edit fontSize="small" />
+                        </IconButton>
+                      </Stack>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+      </Card>
+
+      <Dialog
+        open={open}
+        onClose={() => !saving && setOpen(false)}
+        maxWidth="sm"
+        fullWidth
+        fullScreen={useMediaQuery(theme.breakpoints.down('sm'))}
+        PaperProps={{ sx: { borderRadius: { xs: 0, sm: 3 }, m: { xs: 0, sm: 2 } } }}
+      >
+        <DialogTitle sx={{ fontWeight: 800, color: '#101828', px: { xs: 2.5, sm: 3 }, pt: 3 }}>
           {editingClientId ? 'Edit client details' : 'Add new client'}
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400 }}>
             Maintain the customer's primary profile and linked delivery location.
           </Typography>
         </DialogTitle>
-        <DialogContent sx={{ px: 3, pt: '16px !important' }}>
+        <DialogContent sx={{ px: { xs: 2.5, sm: 3 }, pt: '16px !important' }}>
           {formError && <Alert severity="error" sx={{ mb: 2 }}>{formError}</Alert>}
           <Stack spacing={2} sx={{ mt: 0.5 }}>
             <TextField label="Client / company name" required fullWidth value={formData.name}
@@ -290,7 +543,7 @@ export default function Clients() {
             </TextField>
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2.5 }}>
+        <DialogActions sx={{ px: { xs: 2.5, sm: 3 }, py: 2.5 }}>
           <Button onClick={() => setOpen(false)} disabled={saving} sx={{ textTransform: 'none' }}>Cancel</Button>
           <Button onClick={handleSave} variant="contained" disableElevation disabled={saving || !formData.name.trim()}
             startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <CheckCircle />}
