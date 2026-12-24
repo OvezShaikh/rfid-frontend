@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert, Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions,
-  DialogContent, DialogTitle, Divider, FormControlLabel, Grid, IconButton,
+  DialogContent, DialogTitle, Divider, FormControlLabel, IconButton,
   Stack, TextField, Typography
 } from '@mui/material';
 import { Add, DeleteOutline, EditOutlined, Phone, Email } from '@mui/icons-material';
@@ -121,13 +121,13 @@ export default function ClientContactsDialog({ client, open, onClose }) {
             {groups.map(group => (
               <Box key={group.title}>
                 <Typography variant="subtitle2">{group.title}</Typography>
-                <Grid container>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap' }}>
                   {group.fields.map(([key, label]) => (
-                    <Grid item xs={6} key={key}>
+                    <Box key={key} sx={{ width: { xs: '100%', sm: '50%' } }}>
                       <FormControlLabel control={<Checkbox checked={Boolean(form[key])} onChange={e => setForm({ ...form, [key]: e.target.checked })} />} label={label} />
-                    </Grid>
+                    </Box>
                   ))}
-                </Grid>
+                </Box>
               </Box>
             ))}
           </Stack>
