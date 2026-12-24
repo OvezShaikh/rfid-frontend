@@ -140,7 +140,7 @@ export default function SmsNotifications() {
           failed.push({ recipient, error: e.response?.data?.error || e.message || 'Sending failed.' });
         }
       }
-      await loadLogs();
+      try { await loadLogs(); } catch (logError) { console.warn('[SMS] Messages were processed but the log refresh failed:', logError.message); }
       if (failed.length) {
         toastError('SMS partially sent', sent + ' sent, ' + failed.length + ' failed. Check the SMS delivery log for details.');
       } else {
