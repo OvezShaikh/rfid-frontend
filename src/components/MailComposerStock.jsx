@@ -109,8 +109,8 @@ export default function MailComposerStock() {
     const selectedEmails = selectedClientContacts
       .filter((contact) => selectedContactIds.includes(String(contact.id)))
       .map((contact) => String(contact.email || '').trim().toLowerCase())
-      .filter((email) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email));
-    const existingEmails = String(to || '').split(/[;,\\n]/).map((email) => email.trim()).filter(Boolean);
+      .filter((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+    const existingEmails = String(to || '').split(/[;,\n]/).map((email) => email.trim()).filter(Boolean);
     const merged = [...new Map([...existingEmails, ...selectedEmails].map((email) => [email.toLowerCase(), email])).values()];
     setTo(merged.join(', '));
     setSelectedContactIds([]);
@@ -248,7 +248,7 @@ export default function MailComposerStock() {
                       ? <Typography variant="caption" color="text.secondary">This client has no active contacts.</Typography>
                       : selectedClientContacts.map((contact) => {
                         const email = String(contact.email || '').trim();
-                        const validEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+                        const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
                         return <FormControlLabel key={contact.id} sx={{ mx: 0, alignItems: 'flex-start' }}
                           control={<Checkbox size="small" checked={selectedContactIds.includes(String(contact.id))} disabled={!validEmail}
                             onChange={(event) => setSelectedContactIds((current) => event.target.checked
