@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert, Box, Button, Card, CardContent, Chip, Divider, MenuItem,
   Stack, Tab, Tabs, TextField, Typography
@@ -24,24 +24,24 @@ export default function SmsNotifications() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const loadSettings = async () => {
+  const loadSettings = useCallback(async () => {
     const response = await getSmsSettings();
     setSettings({
       mode: response.data.mode || 'mock',
       modem_port: response.data.modem_port || '',
       modem_baud_rate: response.data.modem_baud_rate || 9600
     });
-  };
-  const loadTemplates = async () => {
+  }, []);
+  const loadTemplates = useCallback(async () => {
     const response = await getSmsTemplates();
     setTemplates(response.data);
-  };
-  const loadLogs = async () => {
+  }, []);
+  const loadLogs = useCallback(async () => {
     const response = await getSmsLogs({ limit: 100 });
     setLogs(response.data);
-  };
+  }, []);
 
-  const refreshAll = async () => {
+  const refreshAll = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -51,9 +51,9 @@ export default function SmsNotifications() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [loadSettings, loadTemplates, loadLogs]);
 
-  useEffect(() => { refreshAll(); }, []);
+  useEffect(() => { refreshAll(); }, [refreshAll]);
 
   const saveSettings = async () => {
     try {
