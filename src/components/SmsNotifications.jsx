@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert, Box, Button, Card, CardContent, Chip, Divider, FormControlLabel, MenuItem, Paper,
+  Alert, Box, Button, Card, CardContent, Checkbox, Chip, Divider, FormControlLabel, MenuItem, Paper,
   Stack, Switch, Tab, Tabs, TextField, Typography
 } from '@mui/material';
 import { AutoAwesome, CheckCircle, InfoOutlined, Refresh, Save, Send, Settings, Sms, Tune } from '@mui/icons-material';
 import {
   getSmsSettings, saveSmsSettings, getSmsTemplates, createSmsTemplate,
-  updateSmsTemplate, deleteSmsTemplate, sendSmsMessage, getSmsLogs, getSmsEvents, getSmsModemStatus
+  updateSmsTemplate, deleteSmsTemplate, sendSmsMessage, getSmsLogs, getSmsEvents, getSmsModemStatus, getClientRecipientDirectory
 } from '../services/api';
 import { toastSuccess, toastError } from '../utils/alerts';
 
@@ -18,6 +18,11 @@ const sampleValues = {
 };
 const renderPreview = (text) => String(text || '').replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key) => sampleValues[key] ?? `[${key}]`);
 const withBrand = (text) => /unostar/i.test(text) ? text : `${text.trim()}\n\n— Unostar Value Chain`;
+const normalizeIndianPhone = (input) => {
+  const value = String(input || '').trim().replace(/[\\s()-]/g, '');
+  const local = value.startsWith('+91') ? value.slice(3) : value.startsWith('91') && value.length === 12 ? value.slice(2) : value;
+  return /^[6-9]\\d{9}$/.test(local) ? '+91' + local : null;
+};
 
 export default function SmsNotifications() {
   const [tab, setTab] = useState(0);
@@ -32,6 +37,11 @@ export default function SmsNotifications() {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [clientDirectory, setClientDirectory] = useState([]);
+  const [selectedRecipientClient, setSelectedRecipientClient] = useState('');
+  const [selectedContactIds, setSelectedContactIds] = useState([]);
+  const [recipientDirectoryError, setRecipientDirectoryError] = useState('');
+  const [sending, setSending] = useState(false);
 
   const loadSettings = useCallback(async () => {
     const r = await getSmsSettings();
@@ -41,16 +51,37 @@ export default function SmsNotifications() {
   const loadLogs = useCallback(async () => { const r = await getSmsLogs({ limit: 100 }); setLogs(r.data || []); }, []);
   const loadEvents = useCallback(async () => { const r = await getSmsEvents(); setEvents(r.data || []); }, []);
   const loadModemStatus = useCallback(async () => { const r = await getSmsModemStatus(); setModemStatus(r.data || { connected: false, configured: false }); }, []);
+  const loadRecipientDirectory = useCallback(async () => {
+    try {
+      const r = await getClientRecipientDirectory();
+      setClientDirectory(Array.isArray(r.data) ? r.data : []);
+      setRecipientDirectoryError('');
+    } catch (e) {
+      setRecipientDirectoryError(e.response?.data?.error || 'Client contact selection is unavailable. You can still enter mobile numbers manually.');
+    }
+  }, []);
   const refresh = useCallback(async () => {
     setLoading(true); setError('');
-    try { await Promise.all([loadSettings(), loadTemplates(), loadLogs(), loadEvents(), loadModemStatus()]); }
+    try { await Promise.all([loadSettings(), loadTemplates(), loadLogs(), loadEvents(), loadModemStatus(), loadRecipientDirectory()]); }
     catch (e) { setError(e.response?.data?.error || e.message || 'Could not load SMS settings.'); }
     finally { setLoading(false); }
-  }, [loadSettings, loadTemplates, loadLogs, loadEvents, loadModemStatus]);
+  }, [loadSettings, loadTemplates, loadLogs, loadEvents, loadModemStatus, loadRecipientDirectory]);
   useEffect(() => { refresh(); }, [refresh]);
 
   const templateByEvent = useMemo(() => new Map(templates.map((t) => [t.event_key, t])), [templates]);
   const automationCount = events.filter((event) => templateByEvent.get(event.key)?.is_active).length;
+  const selectedClient = clientDirectory.find((client) => String(client.id) === String(selectedRecipientClient));
+  const selectedClientContacts = selectedClient?.contacts || [];
+  const addSelectedClientPhones = () => {
+    const selectedPhones = selectedClientContacts
+      .filter((contact) => selectedContactIds.includes(String(contact.id)))
+      .map((contact) => normalizeIndianPhone(contact.phone))
+      .filter(Boolean);
+    const existingPhones = String(phone || '').split(/[;,\\n]/).map((value) => value.trim()).filter(Boolean);
+    const merged = [...new Map([...existingPhones, ...selectedPhones].map((value) => [normalizeIndianPhone(value) || value, value])).values()];
+    setPhone(merged.join(', '));
+    setSelectedContactIds([]);
+  };
 
   const saveSettings = async () => {
     try {
@@ -89,12 +120,37 @@ export default function SmsNotifications() {
     if (t) setMessage(withBrand(renderPreview(t.body_text)));
   };
   const runLiveSend = async () => {
-    if (!window.confirm(`Send a real SMS to ${phone}? Your GSM SIM may incur carrier charges.`)) return;
+    const enteredNumbers = String(phone || '').split(/[;,\\n]/).map((value) => value.trim()).filter(Boolean);
+    const normalizedNumbers = [...new Set(enteredNumbers.map(normalizeIndianPhone).filter(Boolean))];
+    const invalidNumbers = enteredNumbers.filter((value) => !normalizeIndianPhone(value));
+    if (!enteredNumbers.length) return toastError('Recipient required', 'Enter a mobile number or select contacts from a client.');
+    if (invalidNumbers.length) return toastError('Invalid mobile number', 'Correct these numbers before sending: ' + invalidNumbers.join(', '));
+    if (!message.trim()) return toastError('Message required', 'Enter an SMS message before sending.');
+    if (!window.confirm(`Send a real SMS to ${normalizedNumbers.length} recipient(s)?\\n\\n${normalizedNumbers.join('\\n')}\\n\\nYour GSM SIM may incur carrier charges for each message.`)) return;
+
+    setSending(true);
+    let sent = 0;
+    const failed = [];
     try {
-      const r = await sendSmsMessage({ phone_number: phone, message });
-      toastSuccess('SMS sent to modem', r.data.message || 'The modem accepted the message for transmission.');
+      for (const recipient of normalizedNumbers) {
+        try {
+          await sendSmsMessage({ phone_number: recipient, message });
+          sent += 1;
+        } catch (e) {
+          failed.push({ recipient, error: e.response?.data?.error || e.message || 'Sending failed.' });
+        }
+      }
       await loadLogs();
-    } catch (e) { toastError('SMS not sent', e.response?.data?.error || e.message); await loadLogs(); }
+      if (failed.length) {
+        toastError('SMS partially sent', sent + ' sent, ' + failed.length + ' failed. Check the SMS delivery log for details.');
+      } else {
+        toastSuccess('SMS sent to modem', sent + ' message(s) accepted by the GSM modem.');
+        setPhone('');
+        setSelectedContactIds([]);
+      }
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -194,12 +250,41 @@ export default function SmsNotifications() {
         <Typography variant="h6" fontWeight={800}>Compose SMS</Typography>
         <Stack spacing={2} sx={{ mt: 2 }}>
           <Alert severity="warning">This action sends a real SMS through the configured SIM and may incur operator charges. Confirm the recipient before sending.</Alert>
+          <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover' }}>
+            <Stack spacing={1.25}>
+              <Box>
+                <Typography fontWeight={700}>Add recipients from a client</Typography>
+                <Typography variant="caption" color="text.secondary">Choose active contacts belonging to one client. Manual selection is independent of automated notification preferences.</Typography>
+              </Box>
+              {recipientDirectoryError && <Alert severity="info">{recipientDirectoryError}</Alert>}
+              <TextField select size="small" fullWidth label="Client" value={selectedRecipientClient}
+                onChange={(event) => { setSelectedRecipientClient(event.target.value); setSelectedContactIds([]); }}
+                disabled={!clientDirectory.length}>
+                {clientDirectory.map((client) => <MenuItem key={client.id} value={String(client.id)}>{client.name}</MenuItem>)}
+              </TextField>
+              {selectedRecipientClient && selectedClientContacts.length === 0
+                ? <Typography variant="caption" color="text.secondary">This client has no active contacts.</Typography>
+                : selectedClientContacts.map((contact) => {
+                  const normalizedPhone = normalizeIndianPhone(contact.phone);
+                  return <FormControlLabel key={contact.id} sx={{ mx: 0, alignItems: 'flex-start' }}
+                    control={<Checkbox size="small" checked={selectedContactIds.includes(String(contact.id))} disabled={!normalizedPhone}
+                      onChange={(event) => setSelectedContactIds((current) => event.target.checked
+                        ? [...current, String(contact.id)]
+                        : current.filter((id) => id !== String(contact.id)))} />}
+                    label={<Box sx={{ pt: 0.5 }}><Typography variant="body2" fontWeight={600}>{contact.contact_name}</Typography>
+                      <Typography variant="caption" color="text.secondary">{normalizedPhone || 'No valid Indian mobile number'}{contact.role ? ' · ' + contact.role : ''}</Typography></Box>} />;
+                })}
+              <Stack direction="row" justifyContent="flex-end">
+                <Button size="small" variant="outlined" onClick={addSelectedClientPhones} disabled={!selectedContactIds.length}>Add selected numbers</Button>
+              </Stack>
+            </Stack>
+          </Paper>
           <TextField label="Load from template" select value="" onChange={(e) => useTemplateForCompose(e.target.value)} helperText="Choose a template to load its sample preview into the message box.">
             {templates.map((t) => <MenuItem key={t.id} value={t.event_key}>{t.name} · {t.event_key}</MenuItem>)}
           </TextField>
-          <TextField label="Indian mobile number" placeholder="+91 9876543210" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <TextField label="Indian mobile number(s)" placeholder="+91 9876543210, +91 9876501234" value={phone} onChange={(e) => setPhone(e.target.value)} helperText="Enter one or more numbers separated by commas, or add contacts from a client above." />
           <TextField label="Message" multiline minRows={4} inputProps={{ maxLength: 1600 }} value={message} onChange={(e) => setMessage(e.target.value)} helperText={`${message.length}/1600 characters`} />
-          <Button variant="contained" startIcon={<Send />} onClick={runLiveSend} disabled={!phone.trim() || !message.trim() || !(modemStatus.connected && modemStatus.registered && modemStatus.simReady)}>Send SMS</Button>
+          <Button variant="contained" startIcon={<Send />} onClick={runLiveSend} disabled={sending || !phone.trim() || !message.trim() || !(modemStatus.connected && modemStatus.registered && modemStatus.simReady)}>{sending ? 'Sending…' : 'Send SMS'}</Button>
         </Stack>
       </CardContent></Card>}
 
