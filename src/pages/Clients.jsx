@@ -8,6 +8,7 @@ import {
   Add, Business, Person, Email, Phone, Place, Search, Clear, CheckCircle, ErrorOutlined, CorporateFare
 } from '@mui/icons-material';
 import { getClients, getLocations, createClient } from '../services/api';
+import ClientContactsDialog from '../components/ClientContactsDialog';
 
 export default function Clients() {
   const [clients, setClients] = useState([]);
@@ -15,6 +16,7 @@ export default function Clients() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [contactsClient, setContactsClient] = useState(null);
 
   // Modal State
   const [open, setOpen] = useState(false);
@@ -243,6 +245,9 @@ export default function Clients() {
                       color={client.status === 'active' ? 'success' : 'default'} 
                       sx={{ fontWeight: 600, borderRadius: 1, fontSize: 11, height: 24 }} 
                     />
+                    <Button size="small" sx={{ mt: 1, textTransform: 'none', whiteSpace: 'nowrap' }} onClick={() => setContactsClient(client)}>
+                      Manage Contacts
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))
@@ -321,6 +326,12 @@ export default function Clients() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <ClientContactsDialog
+        client={contactsClient}
+        open={Boolean(contactsClient)}
+        onClose={() => setContactsClient(null)}
+      />
 
       {/* Success/Error Toast */}
       <Snackbar open={toast.open} autoHideDuration={4000} onClose={() => setToast({ ...toast, open: false })} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
