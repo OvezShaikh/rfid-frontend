@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Dialog,
   DialogActions, DialogContent, DialogTitle, Divider, IconButton, Stack,
-  Table, TableBody, TableCell, TableHead, TableRow, Typography
+  Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography
 } from '@mui/material';
 import { Refresh, Visibility, Close, Replay, History } from '@mui/icons-material';
 import { getUnifiedDeliveryLog, retryEmail } from '../services/api';
@@ -10,6 +10,11 @@ import { toastSuccess, toastError } from '../utils/alerts';
 
 const statusColor = (status) => ({ sent: 'success', failed: 'error', pending: 'warning', simulated: 'default' }[status] || 'default');
 const statusLabel = (status) => status === 'simulated' ? 'Legacy record' : status;
+
+const getRecipientParts = (recipient) => {
+  if (!recipient) return [];
+  return String(recipient).split(/[;,]\\s*/).map((value) => value.trim()).filter(Boolean);
+};
 
 export default function CommonDeliveryLog() {
   const [rows, setRows] = useState([]);
@@ -84,7 +89,24 @@ export default function CommonDeliveryLog() {
                     <TableCell sx={{ whiteSpace: 'nowrap', fontSize: 12 }}>{row.created_at ? new Date(row.created_at).toLocaleString('en-IN') : '—'}</TableCell>
                     <TableCell><Chip size="small" label={row.channel} color={row.channel === 'Email' ? 'primary' : 'secondary'} /></TableCell>
                     <TableCell>{row.event_key || 'Manual'}</TableCell>
-                    <TableCell sx={{ maxWidth: 190, overflowWrap: 'anywhere' }}>{row.recipient || '—'}</TableCell>
+                    <TableCell sx={{ width: 210, maxWidth: 210 }}>
+                      {(() => {
+                        const recipients = getRecipientParts(row.recipient);
+                        if (!recipients.length) return '—';
+                        return (
+                          <Tooltip title={recipients.join(', ')} placement="top" arrow>
+                            <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0, maxWidth: 195 }}>
+                              <Typography variant="body2" noWrap sx={{ minWidth: 0, maxWidth: 155, flex: '1 1 auto' }}>
+                                {recipients[0]}
+                              </Typography>
+                              {recipients.length > 1 && (
+                                <Chip size="small" variant="outlined" label={`+${recipients.length - 1}`} sx={{ height: 20, flexShrink: 0, '& .MuiChip-label': { px: 0.75, fontSize: 11 } }} />
+                              )}
+                            </Stack>
+                          </Tooltip>
+                        );
+                      })()}
+                    </TableCell>
                     <TableCell sx={{ maxWidth: 260 }}><Typography variant="body2" noWrap>{row.summary || '—'}</Typography></TableCell>
                     <TableCell><Chip size="small" label={statusLabel(row.status)} color={statusColor(row.status)} /></TableCell>
                     <TableCell><IconButton size="small" aria-label="View delivery details"><Visibility fontSize="small" /></IconButton></TableCell>
