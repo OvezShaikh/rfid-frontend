@@ -25,6 +25,7 @@ const surfaceSx = {
 export default function Clients() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const isSmall = useMediaQuery(theme.breakpoints.down('sm'));
   const [clients, setClients] = useState([]);
   const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -503,7 +504,7 @@ export default function Clients() {
         onClose={() => !saving && setOpen(false)}
         maxWidth="sm"
         fullWidth
-        fullScreen={useMediaQuery(theme.breakpoints.down('sm'))}
+        fullScreen={isSmall}
         PaperProps={{ sx: { borderRadius: { xs: 0, sm: 3 }, m: { xs: 0, sm: 2 } } }}
       >
         <DialogTitle sx={{ fontWeight: 800, color: '#101828', px: { xs: 2.5, sm: 3 }, pt: 3 }}>
