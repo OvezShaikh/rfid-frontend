@@ -1,236 +1,212 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert, Box, Button, Card, CardContent, Chip, Divider, MenuItem,
+  Alert, Box, Button, Card, CardContent, Chip, Divider, MenuItem, Paper,
   Stack, Tab, Tabs, TextField, Typography
 } from '@mui/material';
-import { Refresh, Save, Send, Sms } from '@mui/icons-material';
+import { AutoAwesome, CheckCircle, InfoOutlined, Refresh, Save, Send, Settings, Sms, Tune } from '@mui/icons-material';
 import {
   getSmsSettings, saveSmsSettings, getSmsTemplates, createSmsTemplate,
-  updateSmsTemplate, deleteSmsTemplate, sendSmsMessage, getSmsLogs
+  updateSmsTemplate, deleteSmsTemplate, sendSmsMessage, getSmsLogs, getSmsEvents
 } from '../services/api';
 import { toastSuccess, toastError } from '../utils/alerts';
 
-const initialTemplate = { event_key: '', name: '', body_text: '' };
+const blankTemplate = { event_key: '', name: '', body_text: '' };
+const sampleValues = {
+  dc_number: 'DC-2026-001', vehicle_no: 'MH-12-AB-1234', driver_name: 'Driver Name',
+  driver_mob: '+91 9876543210', from_location: 'SUPA-HUB', to_location: 'MINDA-PLT',
+  acknowledged_by: 'Destination Admin'
+};
+const renderPreview = (text) => String(text || '').replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key) => sampleValues[key] ?? `[${key}]`);
+const withBrand = (text) => /unostar/i.test(text) ? text : `${text.trim()}\n\n— Unostar Value Chain`;
 
 export default function SmsNotifications() {
   const [tab, setTab] = useState(0);
   const [settings, setSettings] = useState({ mode: 'mock', modem_port: '', modem_baud_rate: 9600 });
+  const [events, setEvents] = useState([]);
+  const [templates, setTemplates] = useState([]);
+  const [logs, setLogs] = useState([]);
+  const [draft, setDraft] = useState(blankTemplate);
+  const [editingId, setEditingId] = useState(null);
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
-  const [templates, setTemplates] = useState([]);
-  const [draft, setDraft] = useState(initialTemplate);
-  const [editingId, setEditingId] = useState(null);
-  const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const loadSettings = useCallback(async () => {
-    const response = await getSmsSettings();
-    setSettings({
-      mode: response.data.mode || 'mock',
-      modem_port: response.data.modem_port || '',
-      modem_baud_rate: response.data.modem_baud_rate || 9600
-    });
+    const r = await getSmsSettings();
+    setSettings({ mode: r.data.mode || 'mock', modem_port: r.data.modem_port || '', modem_baud_rate: r.data.modem_baud_rate || 9600 });
   }, []);
-  const loadTemplates = useCallback(async () => {
-    const response = await getSmsTemplates();
-    setTemplates(response.data);
-  }, []);
-  const loadLogs = useCallback(async () => {
-    const response = await getSmsLogs({ limit: 100 });
-    setLogs(response.data);
-  }, []);
+  const loadTemplates = useCallback(async () => { const r = await getSmsTemplates(); setTemplates(r.data || []); }, []);
+  const loadLogs = useCallback(async () => { const r = await getSmsLogs({ limit: 100 }); setLogs(r.data || []); }, []);
+  const loadEvents = useCallback(async () => { const r = await getSmsEvents(); setEvents(r.data || []); }, []);
+  const refresh = useCallback(async () => {
+    setLoading(true); setError('');
+    try { await Promise.all([loadSettings(), loadTemplates(), loadLogs(), loadEvents()]); }
+    catch (e) { setError(e.response?.data?.error || e.message || 'Could not load SMS settings.'); }
+    finally { setLoading(false); }
+  }, [loadSettings, loadTemplates, loadLogs, loadEvents]);
+  useEffect(() => { refresh(); }, [refresh]);
 
-  const refreshAll = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      await Promise.all([loadSettings(), loadTemplates(), loadLogs()]);
-    } catch (e) {
-      setError(e.response?.data?.error || e.message || 'Could not load SMS information.');
-    } finally {
-      setLoading(false);
-    }
-  }, [loadSettings, loadTemplates, loadLogs]);
-
-  useEffect(() => { refreshAll(); }, [refreshAll]);
+  const templateByEvent = useMemo(() => new Map(templates.map((t) => [t.event_key, t])), [templates]);
+  const selectedTemplate = templates.find((t) => t.event_key === draft.event_key);
+  const automationCount = events.filter((event) => templateByEvent.get(event.key)?.is_active).length;
 
   const saveSettings = async () => {
     try {
-      await saveSmsSettings({
-        mode: 'mock',
-        modem_port: settings.modem_port || null,
-        modem_baud_rate: Number(settings.modem_baud_rate) || 9600
-      });
+      await saveSmsSettings({ mode: 'mock', modem_port: settings.modem_port || null, modem_baud_rate: Number(settings.modem_baud_rate) || 9600 });
       toastSuccess('Settings saved', 'Mock mode remains enforced. No real SMS can be sent.');
       await loadSettings();
-    } catch (e) {
-      toastError('Settings not saved', e.response?.data?.error || e.message);
-    }
-  };
-
-  const runMock = async () => {
-    try {
-      const response = await sendSmsMessage({ phone_number: phone, message });
-      toastSuccess('Mock SMS recorded', response.data.message);
-      setMessage('');
-      await loadLogs();
-    } catch (e) {
-      toastError('Mock test failed', e.response?.data?.error || e.message);
-    }
+    } catch (e) { toastError('Settings not saved', e.response?.data?.error || e.message); }
   };
 
   const saveTemplate = async () => {
     try {
-      if (editingId) {
-        await updateSmsTemplate(editingId, draft);
-      } else {
-        await createSmsTemplate(draft);
-      }
+      if (editingId) await updateSmsTemplate(editingId, { name: draft.name, body_text: draft.body_text });
+      else await createSmsTemplate(draft);
       toastSuccess('Template saved', 'SMS template has been saved.');
-      setDraft(initialTemplate);
-      setEditingId(null);
-      await loadTemplates();
-    } catch (e) {
-      toastError('Template not saved', e.response?.data?.error || e.message);
-    }
+      setDraft(blankTemplate); setEditingId(null); await loadTemplates();
+    } catch (e) { toastError('Template not saved', e.response?.data?.error || e.message); }
   };
-
-  const editTemplate = (template) => {
-    setEditingId(template.id);
-    setDraft({ event_key: template.event_key, name: template.name, body_text: template.body_text });
-  };
-
+  const editTemplate = (t) => { setEditingId(t.id); setDraft({ event_key: t.event_key, name: t.name, body_text: t.body_text }); setTab(2); };
   const removeTemplate = async (id) => {
-    if (!window.confirm('Delete this SMS template? This cannot be undone.')) return;
+    if (!window.confirm('Delete this SMS template? Automated notifications for its event will stop.')) return;
     try {
-      await deleteSmsTemplate(id);
-      toastSuccess('Template deleted', 'The selected SMS template was deleted.');
-      if (editingId === id) { setEditingId(null); setDraft(initialTemplate); }
+      await deleteSmsTemplate(id); toastSuccess('Template deleted', 'The selected SMS template was deleted.');
+      if (editingId === id) { setEditingId(null); setDraft(blankTemplate); }
       await loadTemplates();
-    } catch (e) {
-      toastError('Delete failed', e.response?.data?.error || e.message);
-    }
+    } catch (e) { toastError('Delete failed', e.response?.data?.error || e.message); }
+  };
+  const startNewTemplate = () => { setEditingId(null); setDraft(blankTemplate); setTab(2); };
+  const useTemplateForCompose = (eventKey) => {
+    const t = templateByEvent.get(eventKey);
+    if (t) setMessage(withBrand(renderPreview(t.body_text)));
+  };
+  const runMock = async () => {
+    try {
+      const r = await sendSmsMessage({ phone_number: phone, message });
+      toastSuccess('Mock SMS recorded', r.data.message);
+      await loadLogs();
+    } catch (e) { toastError('Mock test failed', e.response?.data?.error || e.message); }
   };
 
   return (
-    <Stack spacing={2}>
+    <Stack spacing={2.5}>
       <Alert severity="warning" icon={<Sms />}>
-        <strong>Development mode:</strong> all SMS activity is mock-only. Tests are recorded in UnoTrace but are
-        <strong> not transmitted</strong> to any phone or mobile network. Real modem sending is deliberately disabled
-        until the USB dongle model and AT-command support are verified.
+        <strong>Test mode only.</strong> Automatic events and manual tests create simulated records; no message is transmitted to a mobile network. Real modem transmission remains locked until the USB dongle and its SMS/AT-command support are verified.
       </Alert>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
-      <Card variant="outlined">
-        <CardContent>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+
+      <Card variant="outlined" sx={{ borderRadius: 3 }}>
+        <CardContent sx={{ pb: '12px !important' }}>
+          <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', md: 'center' }} spacing={2}>
             <Box>
-              <Typography variant="h6" fontWeight={700}>SMS notifications</Typography>
-              <Typography variant="body2" color="text.secondary">Self-hosted SMS foundation for the future USB GSM/LTE modem.</Typography>
+              <Stack direction="row" spacing={1} alignItems="center"><Sms color="primary" /><Typography variant="h5" fontWeight={800}>UnoTrace SMS Center</Typography><Chip size="small" color="warning" label="Mock mode" /></Stack>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>Templates, event automation and modem preparation in one place.</Typography>
             </Box>
-            <Button startIcon={<Refresh />} onClick={refreshAll} disabled={loading}>Refresh</Button>
-          </Box>
-          <Tabs value={tab} onChange={(_, value) => setTab(value)} variant="scrollable" sx={{ mt: 2 }}>
-            <Tab label="Settings" />
-            <Tab label="Compose & Test" />
-            <Tab label="Templates" />
-            <Tab label="SMS Log" />
+            <Button startIcon={<Refresh />} onClick={refresh} disabled={loading}>Refresh data</Button>
+          </Stack>
+          <Stack direction="row" spacing={1} sx={{ mt: 2 }} flexWrap="wrap">
+            <Chip icon={<CheckCircle />} label={`${automationCount} event automations configured`} color={automationCount ? 'success' : 'default'} variant="outlined" />
+            <Chip label={`${templates.length} templates`} variant="outlined" />
+            <Chip label={`${logs.length} recent SMS records`} variant="outlined" />
+          </Stack>
+          <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ mt: 2, '& .MuiTab-root': { textTransform: 'none', fontWeight: 700, minHeight: 52 } }}>
+            <Tab icon={<AutoAwesome fontSize="small" />} iconPosition="start" label="Overview" />
+            <Tab icon={<Tune fontSize="small" />} iconPosition="start" label="Automation" />
+            <Tab icon={<Sms fontSize="small" />} iconPosition="start" label="Templates" />
+            <Tab icon={<Send fontSize="small" />} iconPosition="start" label="Compose & Test" />
+            <Tab icon={<Settings fontSize="small" />} iconPosition="start" label="Modem Settings" />
           </Tabs>
         </CardContent>
       </Card>
 
-      {tab === 0 && (
-        <Card variant="outlined"><CardContent>
-          <Stack spacing={2}>
-            <Typography fontWeight={700}>Provider configuration</Typography>
-            <TextField select label="Sending mode" value="mock" disabled helperText="Only mock mode is available in this build. Modem mode will be enabled after hardware verification.">
-              <MenuItem value="mock">Mock / Test only</MenuItem>
-            </TextField>
-            <TextField label="USB modem COM port (optional)" placeholder="Example: COM3" value={settings.modem_port}
-              onChange={(e) => setSettings((s) => ({ ...s, modem_port: e.target.value.toUpperCase() }))}
-              helperText="This only saves the expected port for later setup. It does not connect to or transmit through a modem." />
-            <TextField select label="Baud rate" value={String(settings.modem_baud_rate)}
-              onChange={(e) => setSettings((s) => ({ ...s, modem_baud_rate: Number(e.target.value) }))}>
-              {[9600, 19200, 38400, 57600, 115200].map((rate) => <MenuItem key={rate} value={String(rate)}>{rate}</MenuItem>)}
-            </TextField>
-            <Box><Chip color="warning" label="Real SMS transmission disabled" /></Box>
-            <Button variant="contained" startIcon={<Save />} onClick={saveSettings}>Save settings</Button>
-          </Stack>
+      {tab === 0 && <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
+        {[
+          { title: 'Event automations', value: automationCount, note: 'Active event templates' },
+          { title: 'Saved templates', value: templates.length, note: 'Reusable SMS formats' },
+          { title: 'Simulated sends', value: logs.length, note: 'Recent test and automation records' }
+        ].map((item) => <Card key={item.title} variant="outlined" sx={{ borderRadius: 3 }}><CardContent><Typography color="text.secondary" variant="body2">{item.title}</Typography><Typography variant="h3" fontWeight={800} sx={{ my: 1 }}>{item.value}</Typography><Typography variant="caption" color="text.secondary">{item.note}</Typography></CardContent></Card>)}
+        <Card variant="outlined" sx={{ gridColumn: { md: '1 / -1' }, borderRadius: 3 }}><CardContent>
+          <Typography fontWeight={800} variant="h6">Unostar message identity</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>SMS is plain text, so an image logo cannot be embedded in a standard SMS. Automated messages append the Unostar Value Chain signature. The UnoTrace panel uses the Unostar communications branding.</Typography>
+          <Paper variant="outlined" sx={{ mt: 2, p: 2, borderRadius: 2, bgcolor: 'action.hover' }}>
+            <Typography variant="caption" color="text.secondary">EXAMPLE MESSAGE FORMAT</Typography>
+            <Typography sx={{ whiteSpace: 'pre-wrap', mt: 1 }}>Your delivery challan DC-2026-001 has been created for vehicle MH-12-AB-1234. Please proceed to MINDA-PLT.{"\n\n"}— Unostar Value Chain</Typography>
+          </Paper>
         </CardContent></Card>
-      )}
+      </Box>}
 
-      {tab === 1 && (
-        <Card variant="outlined"><CardContent>
-          <Stack spacing={2}>
-            <Typography fontWeight={700}>Send a mock SMS test</Typography>
-            <TextField label="Indian mobile number" placeholder="+91 9876543210" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <TextField label="Message" multiline minRows={4} inputProps={{ maxLength: 1600 }}
-              value={message} onChange={(e) => setMessage(e.target.value)}
-              helperText={`${message.length}/1600 characters. This will only create a simulated log entry.`} />
-            <Button variant="contained" startIcon={<Send />} onClick={runMock} disabled={!phone.trim() || !message.trim()}>
-              Record mock test (no SMS sent)
-            </Button>
-          </Stack>
-        </CardContent></Card>
-      )}
-
-      {tab === 2 && (
-        <Stack spacing={2}>
-          <Card variant="outlined"><CardContent>
-            <Stack spacing={2}>
-              <Typography fontWeight={700}>{editingId ? 'Edit SMS template' : 'Create SMS template'}</Typography>
-              <TextField label="Template key" placeholder="dc_dispatched" value={draft.event_key}
-                disabled={Boolean(editingId)} onChange={(e) => setDraft((d) => ({ ...d, event_key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') }))} />
-              <TextField label="Template name" value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
-              <TextField label="Message body" multiline minRows={4} inputProps={{ maxLength: 1600 }}
-                value={draft.body_text} onChange={(e) => setDraft((d) => ({ ...d, body_text: e.target.value }))} />
-              <Typography variant="caption" color="text.secondary">You can use placeholders such as {'{{dc_number}}'} and {'{{vehicle_no}}'} in future automated notifications.</Typography>
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                <Button variant="contained" startIcon={<Save />} onClick={saveTemplate} disabled={!draft.event_key.trim() || !draft.name.trim() || !draft.body_text.trim()}>Save template</Button>
-                {editingId && <Button onClick={() => { setEditingId(null); setDraft(initialTemplate); }}>Cancel edit</Button>}
+      {tab === 1 && <Card variant="outlined" sx={{ borderRadius: 3 }}><CardContent>
+        <Typography variant="h6" fontWeight={800}>Automatic event notifications</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>The system looks up the active SMS template when each event completes. Messages are addressed to the driver mobile saved on that delivery challan.</Typography>
+        <Stack divider={<Divider />} spacing={0}>
+          {events.map((event) => {
+            const t = templateByEvent.get(event.key);
+            return <Box key={event.key} sx={{ py: 2, display: 'flex', justifyContent: 'space-between', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+              <Box sx={{ flex: 1, minWidth: 240 }}>
+                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap"><Typography fontWeight={700}>{event.label}</Typography><Chip size="small" label={t?.is_active ? 'Template active' : 'Not configured'} color={t?.is_active ? 'success' : 'default'} /></Stack>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>{event.description}</Typography>
+                <Typography variant="caption" color="text.secondary">Recipient: {event.recipient}</Typography>
+                {t && <Typography variant="body2" sx={{ mt: 1, whiteSpace: 'pre-wrap' }}>{t.body_text}</Typography>}
               </Box>
-            </Stack>
-          </CardContent></Card>
-          {templates.map((template) => (
-            <Card variant="outlined" key={template.id}><CardContent>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-                <Box sx={{ minWidth: 0, flex: 1 }}>
-                  <Typography fontWeight={700}>{template.name}</Typography>
-                  <Typography variant="caption" color="text.secondary">{template.event_key}</Typography>
-                  <Typography sx={{ mt: 1, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{template.body_text}</Typography>
-                </Box>
-                <Stack direction="row" spacing={1}>
-                  <Button size="small" onClick={() => editTemplate(template)}>Edit</Button>
-                  <Button size="small" color="error" onClick={() => removeTemplate(template.id)}>Delete</Button>
-                </Stack>
-              </Box>
-            </CardContent></Card>
-          ))}
-          {templates.length === 0 && <Alert severity="info">No SMS templates have been created yet.</Alert>}
+              <Button size="small" variant={t ? 'outlined' : 'contained'} onClick={() => t ? editTemplate(t) : (setDraft({ ...blankTemplate, event_key: event.key, name: event.label }), setEditingId(null), setTab(2))}>{t ? 'Edit template' : 'Create template'}</Button>
+            </Box>;
+          })}
         </Stack>
-      )}
+        <Alert severity="info" sx={{ mt: 2 }}>Currently integrated events: DC created and DC acknowledged. Stock scan dispatch/receipt events are not enabled yet; they need separate verified hooks in their transaction flows.</Alert>
+      </CardContent></Card>}
 
-      {tab === 3 && (
-        <Card variant="outlined"><CardContent>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-            <Typography fontWeight={700}>Recent SMS activity</Typography>
-            <Button startIcon={<Refresh />} onClick={loadLogs}>Refresh log</Button>
-          </Box>
-          <Stack divider={<Divider />} spacing={1}>
-            {logs.map((row) => (
-              <Box key={row.id} sx={{ py: 1 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
-                  <Typography fontWeight={600}>{row.phone_number}</Typography>
-                  <Chip size="small" color={row.status === 'failed' ? 'error' : 'warning'} label={row.status} />
-                </Box>
-                <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{row.message_text}</Typography>
-                <Typography variant="caption" color="text.secondary">{new Date(row.created_at).toLocaleString('en-IN')}</Typography>
-              </Box>
-            ))}
-            {logs.length === 0 && <Alert severity="info">No SMS activity recorded yet.</Alert>}
+      {tab === 2 && <Stack spacing={2}>
+        <Card variant="outlined" sx={{ borderRadius: 3 }}><CardContent>
+          <Typography variant="h6" fontWeight={800}>{editingId ? 'Edit SMS template' : 'Create SMS template'}</Typography>
+          <Stack spacing={2} sx={{ mt: 2 }}>
+            <TextField select label="Event key (auto-fetched)" value={draft.event_key} disabled={Boolean(editingId)} onChange={(e) => setDraft((d) => ({ ...d, event_key: e.target.value }))} helperText="Select an event. The internal key is filled automatically.">
+              {events.map((event) => <MenuItem key={event.key} value={event.key}>{event.label} · {event.key}</MenuItem>)}
+            </TextField>
+            {draft.event_key && <Alert severity="info" icon={<InfoOutlined />}>{events.find((e) => e.key === draft.event_key)?.variables?.map((v) => `{{${v}}}`).join('  ·  ')}</Alert>}
+            <TextField label="Template name" value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
+            <TextField label="SMS message" multiline minRows={4} maxRows={8} inputProps={{ maxLength: 1500 }} value={draft.body_text} onChange={(e) => setDraft((d) => ({ ...d, body_text: e.target.value }))} helperText={`${draft.body_text.length}/1500 characters. Insert variables exactly as shown above.`} />
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover' }}>
+              <Typography variant="caption" fontWeight={700} color="text.secondary">LIVE PREVIEW · SAMPLE DATA</Typography>
+              <Typography sx={{ mt: 1, whiteSpace: 'pre-wrap' }}>{withBrand(renderPreview(draft.body_text || 'Your message preview will appear here.'))}</Typography>
+            </Paper>
+            <Stack direction="row" spacing={1}>
+              <Button variant="contained" startIcon={<Save />} onClick={saveTemplate} disabled={!draft.event_key || !draft.name.trim() || !draft.body_text.trim()}>Save template</Button>
+              {(editingId || draft.event_key) && <Button onClick={() => { setEditingId(null); setDraft(blankTemplate); }}>Cancel</Button>}
+            </Stack>
           </Stack>
         </CardContent></Card>
-      )}
+        {templates.map((t) => <Card key={t.id} variant="outlined" sx={{ borderRadius: 3 }}><CardContent>
+          <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={2}>
+            <Box sx={{ flex: 1 }}><Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap"><Typography fontWeight={800}>{t.name}</Typography><Chip size="small" label={t.is_active ? 'Active' : 'Inactive'} color={t.is_active ? 'success' : 'default'} /></Stack><Typography variant="caption" color="text.secondary">{t.event_key}</Typography><Typography sx={{ mt: 1, whiteSpace: 'pre-wrap' }}>{t.body_text}</Typography></Box>
+            <Stack direction="row" spacing={1}><Button size="small" onClick={() => editTemplate(t)}>Edit</Button><Button size="small" color="error" onClick={() => removeTemplate(t.id)}>Delete</Button></Stack>
+          </Stack>
+        </CardContent></Card>)}
+        {templates.length === 0 && <Alert severity="info">No templates yet. Create one for an event above to activate its automatic mock notification.</Alert>}
+      </Stack>}
+
+      {tab === 3 && <Card variant="outlined" sx={{ borderRadius: 3 }}><CardContent>
+        <Typography variant="h6" fontWeight={800}>Compose a mock SMS</Typography>
+        <Stack spacing={2} sx={{ mt: 2 }}>
+          <TextField label="Load from template" select value="" onChange={(e) => useTemplateForCompose(e.target.value)} helperText="Choose a template to load its sample preview into the message box.">
+            {templates.map((t) => <MenuItem key={t.id} value={t.event_key}>{t.name} · {t.event_key}</MenuItem>)}
+          </TextField>
+          <TextField label="Indian mobile number" placeholder="+91 9876543210" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <TextField label="Message" multiline minRows={4} inputProps={{ maxLength: 1600 }} value={message} onChange={(e) => setMessage(e.target.value)} helperText={`${message.length}/1600 characters · Mock only`} />
+          <Button variant="contained" startIcon={<Send />} onClick={runMock} disabled={!phone.trim() || !message.trim()}>Record mock SMS (no transmission)</Button>
+        </Stack>
+      </CardContent></Card>}
+
+      {tab === 4 && <Card variant="outlined" sx={{ borderRadius: 3 }}><CardContent>
+        <Stack spacing={2}>
+          <Typography variant="h6" fontWeight={800}>USB GSM/LTE modem configuration</Typography>
+          <Alert severity="warning">Do not switch to real sending. The dongle model, COM port, SMS AT commands and SIM registration must be checked first.</Alert>
+          <TextField select label="Sending mode" value="mock" disabled helperText="Only mock mode is available in this version."><MenuItem value="mock">Mock / Test only</MenuItem></TextField>
+          <TextField label="Expected modem COM port (optional)" placeholder="COM3" value={settings.modem_port} onChange={(e) => setSettings((s) => ({ ...s, modem_port: e.target.value.toUpperCase() }))} helperText="Saving a port does not connect to the device." />
+          <TextField select label="Baud rate" value={String(settings.modem_baud_rate)} onChange={(e) => setSettings((s) => ({ ...s, modem_baud_rate: Number(e.target.value) }))}>{[9600, 19200, 38400, 57600, 115200].map((rate) => <MenuItem key={rate} value={String(rate)}>{rate}</MenuItem>)}</TextField>
+          <Button variant="contained" startIcon={<Save />} onClick={saveSettings}>Save modem notes</Button>
+        </Stack>
+      </CardContent></Card>}
     </Stack>
   );
 }
