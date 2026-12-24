@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import {
   Alert, Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions,
   DialogContent, DialogTitle, Divider, FormControlLabel, IconButton,
-  Stack, TextField, Typography
+  Stack, TextField, Typography, Paper
 } from '@mui/material';
-import { Add, DeleteOutlined, EditOutlined, Phone, Email } from '@mui/icons-material';
+import { Add, DeleteOutlined, EditOutlined, Phone, Email, Close } from '@mui/icons-material';
 import {
   getClientContacts, createClientContact, updateClientContact, deleteClientContact
 } from '../services/api';
@@ -12,15 +12,42 @@ import {
 const blank = {
   contact_name: '', role: '', email: '', phone: '', is_active: true,
   notify_dc_created_email: false, notify_dc_created_sms: false,
-  notify_dc_acknowledged_sms: false,
-  notify_mis_email: false, notify_operational_email: false
+  notify_dc_acknowledged_email: false, notify_dc_acknowledged_sms: false,
+  notify_mis_email: false, notify_mis_sms: false,
+  notify_operational_email: false, notify_operational_sms: false
 };
 
-const groups = [
-  { title: 'Delivery challan created', fields: [['notify_dc_created_email', 'Email'], ['notify_dc_created_sms', 'SMS']] },
-  { title: 'Delivery challan acknowledged', fields: [['notify_dc_acknowledged_sms', 'SMS']] },
-  { title: 'Reports', fields: [['notify_mis_email', 'MIS email'], ['notify_operational_email', 'Operational email']] }
+const notificationGroups = [
+  {
+    title: 'Delivery challan created',
+    description: 'When a new delivery challan is generated.',
+    items: [{ label: 'Delivery challan created', email: 'notify_dc_created_email', sms: 'notify_dc_created_sms' }]
+  },
+  {
+    title: 'Delivery challan acknowledged',
+    description: 'When the receiving acknowledgement is completed.',
+    items: [{ label: 'Delivery challan acknowledged', email: 'notify_dc_acknowledged_email', sms: 'notify_dc_acknowledged_sms' }]
+  },
+  {
+    title: 'Reports',
+    description: 'Choose channels separately for each report.',
+    items: [
+      { label: 'MIS report', email: 'notify_mis_email', sms: 'notify_mis_sms' },
+      { label: 'Operational report', email: 'notify_operational_email', sms: 'notify_operational_sms' }
+    ]
+  }
 ];
+
+const channelLabels = {
+  notify_dc_created_email: 'DC created · Email',
+  notify_dc_created_sms: 'DC created · SMS',
+  notify_dc_acknowledged_email: 'DC acknowledged · Email',
+  notify_dc_acknowledged_sms: 'DC acknowledged · SMS',
+  notify_mis_email: 'MIS · Email',
+  notify_mis_sms: 'MIS · SMS',
+  notify_operational_email: 'Operational · Email',
+  notify_operational_sms: 'Operational · SMS'
+};
 
 export default function ClientContactsDialog({ client, open, onClose }) {
   const [contacts, setContacts] = useState([]);
@@ -33,112 +60,202 @@ export default function ClientContactsDialog({ client, open, onClose }) {
 
   const load = async () => {
     if (!client?.id) return;
-    setLoading(true); setError('');
-    try { const res = await getClientContacts(client.id); setContacts(Array.isArray(res.data) ? res.data : []); }
-    catch (e) { setError(e.response?.data?.error || 'Unable to load customer contacts. Apply the reviewed contact migration first.'); }
-    finally { setLoading(false); }
+    setLoading(true);
+    setError('');
+    try {
+      const res = await getClientContacts(client.id);
+      setContacts(Array.isArray(res.data) ? res.data : []);
+    } catch (e) {
+      setError(e.response?.data?.error || 'Unable to load customer contacts.');
+    } finally {
+      setLoading(false);
+    }
   };
-  useEffect(() => { if (open) load(); }, [open, client?.id]);
 
-  const startAdd = () => { setEditingId(null); setForm({ ...blank }); setEditorOpen(true); };
-  const startEdit = (contact) => {
-    setEditingId(contact.id);
-    setForm(Object.fromEntries(Object.keys(blank).map((key) => [key, key.startsWith('notify_') || key === 'is_active' ? Boolean(contact[key]) : (contact[key] || '')])));
+  useEffect(() => {
+    if (open) load();
+  }, [open, client?.id]);
+
+  const startAdd = () => {
+    setEditingId(null);
+    setForm({ ...blank });
+    setError('');
     setEditorOpen(true);
   };
+
+  const startEdit = (contact) => {
+    setEditingId(contact.id);
+    setForm(Object.fromEntries(Object.keys(blank).map((key) => [
+      key,
+      key.startsWith('notify_') || key === 'is_active'
+        ? Boolean(contact[key])
+        : (contact[key] || '')
+    ])));
+    setError('');
+    setEditorOpen(true);
+  };
+
   const save = async () => {
     if (!form.contact_name.trim() || (!form.email.trim() && !form.phone.trim())) {
-      setError('Enter a contact name and at least one email address or mobile number.'); return;
+      setError('Enter a contact name and at least one email address or mobile number.');
+      return;
     }
-    setSaving(true); setError('');
+    setSaving(true);
+    setError('');
     try {
       if (editingId) await updateClientContact(client.id, editingId, form);
       else await createClientContact(client.id, form);
-      setEditorOpen(false); await load();
-    } catch (e) { setError(e.response?.data?.error || 'Unable to save this contact.'); }
-    finally { setSaving(false); }
-  };
-  const remove = async (contact) => {
-    if (!window.confirm(`Delete contact ${contact.contact_name}? This removes only this contact record.`)) return;
-    try { await deleteClientContact(client.id, contact.id); await load(); }
-    catch (e) { setError(e.response?.data?.error || 'Unable to delete contact.'); }
+      setEditorOpen(false);
+      await load();
+    } catch (e) {
+      setError(e.response?.data?.error || 'Unable to save this contact.');
+    } finally {
+      setSaving(false);
+    }
   };
 
+  const remove = async (contact) => {
+    if (!window.confirm(`Delete contact ${contact.contact_name}? This removes only this contact record.`)) return;
+    try {
+      await deleteClientContact(client.id, contact.id);
+      await load();
+    } catch (e) {
+      setError(e.response?.data?.error || 'Unable to delete contact.');
+    }
+  };
+
+  const selectedLabels = (contact) => Object.entries(channelLabels)
+    .filter(([key]) => Boolean(contact[key]))
+    .map(([, label]) => label);
+
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle sx={{ fontWeight: 700 }}>
-        {client?.name} — Customer Contacts
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Super Admin controls who receives each customer email or SMS.
-        </Typography>
-      </DialogTitle>
-      <DialogContent dividers>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-          <Typography variant="subtitle2" color="text.secondary">{contacts.length} contact(s)</Typography>
-          <Button startIcon={<Add />} variant="contained" onClick={startAdd}>Add Contact</Button>
-        </Stack>
-        {loading ? <Box sx={{ py: 5, textAlign: 'center' }}><CircularProgress /></Box> : contacts.length === 0 ? (
-          <Alert severity="info">No additional contacts yet. Existing client email and phone fields are preserved and are not changed by this panel.</Alert>
-        ) : contacts.map((contact) => (
-          <Box key={contact.id} sx={{ border: '1px solid #EAECF0', borderRadius: 2, p: 2, mb: 1.5 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-              <Box>
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <Typography fontWeight={700}>{contact.contact_name}</Typography>
-                  <Chip size="small" label={contact.is_active ? 'Active' : 'Inactive'} color={contact.is_active ? 'success' : 'default'} />
-                </Stack>
-                <Typography variant="caption" color="text.secondary">{contact.role || 'No responsibility assigned'}</Typography>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 1 }}>
-                  {contact.email && <Typography variant="body2"><Email fontSize="inherit" /> {contact.email}</Typography>}
-                  {contact.phone && <Typography variant="body2"><Phone fontSize="inherit" /> {contact.phone}</Typography>}
-                </Stack>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
-                  {groups.map(g => g.fields.filter(([key]) => Boolean(contact[key])).map(([, label]) => label + ' · ' + g.title).join(', ')).filter(Boolean).join(' | ') || 'No notification subscriptions'}
-                </Typography>
-              </Box>
-              <Stack direction="row">
-                <IconButton onClick={() => startEdit(contact)} aria-label="Edit contact"><EditOutlined /></IconButton>
-                <IconButton onClick={() => remove(contact)} aria-label="Delete contact"><DeleteOutlined /></IconButton>
-              </Stack>
-            </Stack>
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
+      <DialogTitle sx={{ px: 3, py: 2.5 }}>
+        <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
+          <Box>
+            <Typography variant="h6" fontWeight={750} color="#101828">
+              Manage customer contacts
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+              {client?.name || 'Client'} · Manage recipients and notification preferences
+            </Typography>
           </Box>
-        ))}
+          <IconButton onClick={onClose} size="small" aria-label="Close contacts"><Close /></IconButton>
+        </Stack>
+      </DialogTitle>
+      <DialogContent dividers sx={{ bgcolor: '#F8FAFC', px: { xs: 2, sm: 3 }, py: 2.5 }}>
+        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} spacing={1.5} sx={{ mb: 2 }}>
+          <Box>
+            <Typography fontWeight={700} color="#101828">{contacts.length} contact{contacts.length === 1 ? '' : 's'}</Typography>
+            <Typography variant="caption" color="text.secondary">Recipients are configured independently for each client.</Typography>
+          </Box>
+          <Button startIcon={<Add />} variant="contained" onClick={startAdd} disableElevation sx={{ textTransform: 'none', borderRadius: 2, fontWeight: 700 }}>
+            Add contact
+          </Button>
+        </Stack>
+
+        {loading ? (
+          <Box sx={{ py: 6, display: 'flex', justifyContent: 'center' }}><CircularProgress size={28} /></Box>
+        ) : contacts.length === 0 ? (
+          <Paper variant="outlined" sx={{ p: 4, textAlign: 'center', borderRadius: 2, bgcolor: '#fff', borderStyle: 'dashed' }}>
+            <Typography fontWeight={700} color="#344054">No additional contacts yet</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+              Add the people who should receive this client's delivery and report notifications.
+            </Typography>
+          </Paper>
+        ) : (
+          <Stack spacing={1.5}>
+            {contacts.map((contact) => {
+              const labels = selectedLabels(contact);
+              return (
+                <Paper key={contact.id} variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: 2, bgcolor: '#fff', borderColor: '#E4E7EC' }}>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1.5}>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                        <Typography fontWeight={750} color="#101828">{contact.contact_name}</Typography>
+                        <Chip size="small" label={contact.is_active ? 'Active' : 'Inactive'} color={contact.is_active ? 'success' : 'default'} variant="outlined" />
+                      </Stack>
+                      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>{contact.role || 'No role specified'}</Typography>
+                      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.5, sm: 2 }} sx={{ mt: 1 }}>
+                        {contact.email && <Stack direction="row" spacing={0.75} alignItems="center"><Email sx={{ fontSize: 16, color: '#667085' }} /><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{contact.email}</Typography></Stack>}
+                        {contact.phone && <Stack direction="row" spacing={0.75} alignItems="center"><Phone sx={{ fontSize: 16, color: '#667085' }} /><Typography variant="body2">{contact.phone}</Typography></Stack>}
+                      </Stack>
+                      <Divider sx={{ my: 1.5 }} />
+                      <Typography variant="caption" fontWeight={700} color="#475467">NOTIFICATION SUBSCRIPTIONS</Typography>
+                      <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 0.75 }}>
+                        {labels.length ? labels.map((label) => <Chip key={label} size="small" label={label} sx={{ bgcolor: '#F2F4F7', color: '#344054', borderRadius: 1 }} />) : <Typography variant="caption" color="text.secondary">No subscriptions enabled</Typography>}
+                      </Stack>
+                    </Box>
+                    <Stack direction="row" spacing={0.5} justifyContent="flex-end" alignItems="flex-start">
+                      <Button size="small" startIcon={<EditOutlined />} onClick={() => startEdit(contact)} sx={{ textTransform: 'none' }}>Edit</Button>
+                      <IconButton size="small" color="error" onClick={() => remove(contact)} aria-label={`Delete ${contact.contact_name}`}><DeleteOutlined fontSize="small" /></IconButton>
+                    </Stack>
+                  </Stack>
+                </Paper>
+              );
+            })}
+          </Stack>
+        )}
       </DialogContent>
-      <DialogActions><Button onClick={onClose}>Close</Button></DialogActions>
-      <Dialog open={editorOpen} onClose={() => !saving && setEditorOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{editingId ? 'Edit Customer Contact' : 'Add Customer Contact'}</DialogTitle>
+      <DialogActions sx={{ px: 3, py: 2 }}>
+        <Button onClick={onClose} sx={{ textTransform: 'none' }}>Close</Button>
+      </DialogActions>
+
+      <Dialog open={editorOpen} onClose={() => !saving && setEditorOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
+        <DialogTitle sx={{ pb: 1 }}>
+          <Typography variant="h6" fontWeight={750}>{editingId ? 'Edit contact' : 'Add contact'}</Typography>
+          <Typography variant="body2" color="text.secondary">Contact details and notification preferences</Typography>
+        </DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            <TextField label="Contact person" required value={form.contact_name} onChange={e => setForm({ ...form, contact_name: e.target.value })} />
-            <TextField label="Responsibility / Role" placeholder="Receiving, Dispatch, MIS, Accounts..." value={form.role} onChange={e => setForm({ ...form, role: e.target.value })} />
-            <TextField label="Email address" type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
-            <TextField label="Mobile number" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
+            <TextField label="Contact person" required fullWidth value={form.contact_name} onChange={e => setForm({ ...form, contact_name: e.target.value })} />
+            <TextField label="Responsibility / role" placeholder="Receiving, Dispatch, MIS, Accounts..." fullWidth value={form.role} onChange={e => setForm({ ...form, role: e.target.value })} />
+            <TextField label="Email address" type="email" fullWidth value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+            <TextField label="Mobile number" fullWidth value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
             <FormControlLabel control={<Checkbox checked={Boolean(form.is_active)} onChange={e => setForm({ ...form, is_active: e.target.checked })} />} label="Contact is active" />
             <Divider />
-            <Typography fontWeight={700}>Notification subscriptions</Typography>
-            <Alert severity="info">Every subscription starts OFF. Enable only the messages this person is responsible for receiving.</Alert>
-            {groups.map(group => (
-              <Box key={group.title}>
-                <Typography variant="subtitle2">{group.title}</Typography>
-                <Box sx={{ display: 'flex', flexWrap: 'wrap' }}>
-                  {group.fields.map(([key, label]) => (
-                    <Box key={key} sx={{ width: { xs: '100%', sm: '50%' } }}>
-                      <FormControlLabel control={<Checkbox
-                        checked={Boolean(form[key])}
-                        disabled={(key.endsWith('_email') && !form.email.trim()) || (key.endsWith('_sms') && !form.phone.trim())}
-                        onChange={e => setForm({ ...form, [key]: e.target.checked })}
-                      />} label={label} />
-                    </Box>
-                  ))}
-                </Box>
-              </Box>
-            ))}
+            <Box>
+              <Typography fontWeight={750} color="#101828">Notification preferences</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+                Select Email, SMS, or both for each event. All options start disabled.
+              </Typography>
+            </Box>
+            <Stack spacing={1.5}>
+              {notificationGroups.map((group) => (
+                <Paper key={group.title} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: '#E4E7EC' }}>
+                  <Typography fontWeight={750} color="#344054">{group.title}</Typography>
+                  <Typography variant="caption" color="text.secondary">{group.description}</Typography>
+                  <Stack spacing={1.25} sx={{ mt: 1.5 }}>
+                    {group.items.map((item) => (
+                      <Box key={item.label} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) 190px' }, alignItems: 'center', gap: 1, py: 0.5 }}>
+                        <Typography variant="body2" fontWeight={600} color="#475467">{item.label}</Typography>
+                        <Stack direction="row" spacing={1} justifyContent={{ xs: 'flex-start', sm: 'flex-end' }}>
+                          <FormControlLabel
+                            sx={{ mr: 0, minWidth: 82 }}
+                            control={<Checkbox size="small" checked={Boolean(form[item.email])} disabled={!form.email.trim()} onChange={e => setForm({ ...form, [item.email]: e.target.checked })} />}
+                            label={<Typography variant="body2">Email</Typography>}
+                          />
+                          <FormControlLabel
+                            sx={{ mr: 0, minWidth: 72 }}
+                            control={<Checkbox size="small" checked={Boolean(form[item.sms])} disabled={!form.phone.trim()} onChange={e => setForm({ ...form, [item.sms]: e.target.checked })} />}
+                            label={<Typography variant="body2">SMS</Typography>}
+                          />
+                        </Stack>
+                      </Box>
+                    ))}
+                  </Stack>
+                </Paper>
+              ))}
+            </Stack>
+            <Alert severity="info">Email requires an email address. SMS requires a valid Indian mobile number. Enabling a preference does not itself send a message.</Alert>
           </Stack>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setEditorOpen(false)} disabled={saving}>Cancel</Button>
-          <Button variant="contained" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save Contact'}</Button>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setEditorOpen(false)} disabled={saving} sx={{ textTransform: 'none' }}>Cancel</Button>
+          <Button variant="contained" onClick={save} disabled={saving} disableElevation sx={{ textTransform: 'none', fontWeight: 700 }}>
+            {saving ? 'Saving…' : 'Save contact'}
+          </Button>
         </DialogActions>
       </Dialog>
     </Dialog>
