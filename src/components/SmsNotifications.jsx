@@ -19,9 +19,9 @@ const sampleValues = {
 const renderPreview = (text) => String(text || '').replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key) => sampleValues[key] ?? `[${key}]`);
 const withBrand = (text) => /unostar/i.test(text) ? text : `${text.trim()}\n\n— Unostar Value Chain`;
 const normalizeIndianPhone = (input) => {
-  const value = String(input || '').trim().replace(/[\\s()-]/g, '');
+  const value = String(input || '').trim().replace(/[\s()-]/g, '');
   const local = value.startsWith('+91') ? value.slice(3) : value.startsWith('91') && value.length === 12 ? value.slice(2) : value;
-  return /^[6-9]\\d{9}$/.test(local) ? '+91' + local : null;
+  return /^[6-9]\d{9}$/.test(local) ? '+91' + local : null;
 };
 
 export default function SmsNotifications() {
@@ -77,7 +77,7 @@ export default function SmsNotifications() {
       .filter((contact) => selectedContactIds.includes(String(contact.id)))
       .map((contact) => normalizeIndianPhone(contact.phone))
       .filter(Boolean);
-    const existingPhones = String(phone || '').split(/[;,\\n]/).map((value) => value.trim()).filter(Boolean);
+    const existingPhones = String(phone || '').split(/[;,\n]/).map((value) => value.trim()).filter(Boolean);
     const merged = [...new Map([...existingPhones, ...selectedPhones].map((value) => [normalizeIndianPhone(value) || value, value])).values()];
     setPhone(merged.join(', '));
     setSelectedContactIds([]);
@@ -120,13 +120,13 @@ export default function SmsNotifications() {
     if (t) setMessage(withBrand(renderPreview(t.body_text)));
   };
   const runLiveSend = async () => {
-    const enteredNumbers = String(phone || '').split(/[;,\\n]/).map((value) => value.trim()).filter(Boolean);
+    const enteredNumbers = String(phone || '').split(/[;,\n]/).map((value) => value.trim()).filter(Boolean);
     const normalizedNumbers = [...new Set(enteredNumbers.map(normalizeIndianPhone).filter(Boolean))];
     const invalidNumbers = enteredNumbers.filter((value) => !normalizeIndianPhone(value));
     if (!enteredNumbers.length) return toastError('Recipient required', 'Enter a mobile number or select contacts from a client.');
     if (invalidNumbers.length) return toastError('Invalid mobile number', 'Correct these numbers before sending: ' + invalidNumbers.join(', '));
     if (!message.trim()) return toastError('Message required', 'Enter an SMS message before sending.');
-    if (!window.confirm(`Send a real SMS to ${normalizedNumbers.length} recipient(s)?\\n\\n${normalizedNumbers.join('\\n')}\\n\\nYour GSM SIM may incur carrier charges for each message.`)) return;
+    if (!window.confirm(`Send a real SMS to ${normalizedNumbers.length} recipient(s)?\n\n${normalizedNumbers.join('\n')}\n\nYour GSM SIM may incur carrier charges for each message.`)) return;
 
     setSending(true);
     let sent = 0;
