@@ -211,7 +211,7 @@ export default function Clients() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             sx={{
-              flex: '1 1 380px',
+              flex: { xs: '0 0 auto', md: '1 1 380px' },
               minWidth: 0,
               maxWidth: { md: 520 },
               '& .MuiOutlinedInput-root': {
