@@ -216,7 +216,8 @@ export default function Clients() {
           onClick={openAddDialog}
           disableElevation
           sx={{
-            minHeight: 42,
+            minHeight: { xs: 48, sm: 42 },
+            height: { xs: 48, sm: 42 },
             minWidth: { xs: '100%', sm: 132 },
             px: 2.25,
             borderRadius: 2,
@@ -232,12 +233,12 @@ export default function Clients() {
 
       {error && <Alert severity="error" icon={<ErrorOutlined />} sx={{ mb: 2.5 }}>{error}</Alert>}
 
-      <Card variant="outlined" sx={{ ...surfaceSx, p: { xs: 1.5, sm: 2 }, mb: 2.5, overflow: 'visible' }}>
+      <Card variant="outlined" sx={{ ...surfaceSx, p: { xs: 1.5, sm: 2 }, mb: 2.5, overflow: 'visible', height: 'auto', minHeight: 0, flex: '0 0 auto', alignSelf: 'stretch' }}>
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
           spacing={1.25}
           alignItems="stretch"
-          sx={{ width: '100%', minWidth: 0 }}
+          sx={{ width: '100%', minWidth: 0, height: 'auto', minHeight: 0, flex: '0 0 auto', alignContent: 'start' }}
         >
           <TextField
             fullWidth
