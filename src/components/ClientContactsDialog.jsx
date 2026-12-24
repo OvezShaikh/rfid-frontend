@@ -4,7 +4,7 @@ import {
   DialogContent, DialogTitle, Divider, FormControlLabel, IconButton,
   Stack, TextField, Typography
 } from '@mui/material';
-import { Add, DeleteOutline, EditOutlined, Phone, Email } from '@mui/icons-material';
+import { Add, DeleteOutlined, EditOutlined, Phone, Email } from '@mui/icons-material';
 import {
   getClientContacts, createClientContact, updateClientContact, deleteClientContact
 } from '../services/api';
@@ -99,7 +99,7 @@ export default function ClientContactsDialog({ client, open, onClose }) {
               </Box>
               <Stack direction="row">
                 <IconButton onClick={() => startEdit(contact)} aria-label="Edit contact"><EditOutlined /></IconButton>
-                <IconButton onClick={() => remove(contact)} aria-label="Delete contact"><DeleteOutline /></IconButton>
+                <IconButton onClick={() => remove(contact)} aria-label="Delete contact"><DeleteOutlined /></IconButton>
               </Stack>
             </Stack>
           </Box>
