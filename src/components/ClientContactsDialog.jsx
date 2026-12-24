@@ -12,13 +12,13 @@ import {
 const blank = {
   contact_name: '', role: '', email: '', phone: '', is_active: true,
   notify_dc_created_email: false, notify_dc_created_sms: false,
-  notify_dc_acknowledged_email: false, notify_dc_acknowledged_sms: false,
+  notify_dc_acknowledged_sms: false,
   notify_mis_email: false, notify_operational_email: false
 };
 
 const groups = [
   { title: 'Delivery challan created', fields: [['notify_dc_created_email', 'Email'], ['notify_dc_created_sms', 'SMS']] },
-  { title: 'Delivery challan acknowledged', fields: [['notify_dc_acknowledged_email', 'Email'], ['notify_dc_acknowledged_sms', 'SMS']] },
+  { title: 'Delivery challan acknowledged', fields: [['notify_dc_acknowledged_sms', 'SMS']] },
   { title: 'Reports', fields: [['notify_mis_email', 'MIS email'], ['notify_operational_email', 'Operational email']] }
 ];
 
