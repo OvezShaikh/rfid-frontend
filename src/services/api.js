@@ -108,3 +108,6 @@ export const getDailyStockEmailSchedule = () => api.get('/email-stock/schedule')
 export const saveDailyStockEmailSchedule = (data) => api.put('/email-stock/schedule', data);
 export const sendDailyStockEmailNow = () => api.post('/email-stock/send-now');
 export const downloadLocationStockWorkbook = (locationId) => api.get('/email-stock/workbook/' + encodeURIComponent(locationId), { responseType: 'blob' });
+
+export const getSmsEvents = () => api.get('/sms/events');
+export const getUnifiedDeliveryLog = (params) => api.get('/sms/delivery-log', { params });
