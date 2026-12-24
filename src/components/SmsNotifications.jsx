@@ -193,12 +193,13 @@ export default function SmsNotifications() {
       {tab === 3 && <Card variant="outlined" sx={{ borderRadius: 3 }}><CardContent>
         <Typography variant="h6" fontWeight={800}>Compose SMS</Typography>
         <Stack spacing={2} sx={{ mt: 2 }}>
+          <Alert severity="warning">This action sends a real SMS through the configured SIM and may incur operator charges. Confirm the recipient before sending.</Alert>
           <TextField label="Load from template" select value="" onChange={(e) => useTemplateForCompose(e.target.value)} helperText="Choose a template to load its sample preview into the message box.">
             {templates.map((t) => <MenuItem key={t.id} value={t.event_key}>{t.name} · {t.event_key}</MenuItem>)}
           </TextField>
           <TextField label="Indian mobile number" placeholder="+91 9876543210" value={phone} onChange={(e) => setPhone(e.target.value)} />
           <TextField label="Message" multiline minRows={4} inputProps={{ maxLength: 1600 }} value={message} onChange={(e) => setMessage(e.target.value)} helperText={`${message.length}/1600 characters`} />
-          <Button variant="contained" startIcon={<Send />} onClick={runLiveSend} disabled={!phone.trim() || !message.trim() || !modemStatus.connected}>Send SMS</Button>
+          <Button variant="contained" startIcon={<Send />} onClick={runLiveSend} disabled={!phone.trim() || !message.trim() || !(modemStatus.connected && modemStatus.registered && modemStatus.simReady)}>Send SMS</Button>
         </Stack>
       </CardContent></Card>}
 
