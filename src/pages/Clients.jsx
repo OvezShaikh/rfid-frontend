@@ -18,8 +18,8 @@ const inputAdornment = (Icon) => (
 
 const surfaceSx = {
   borderColor: '#E4E7EC',
-  borderRadius: 3,
-  boxShadow: '0 1px 3px rgba(16,24,40,0.05)'
+  borderRadius: 1.5,
+  boxShadow: '0 1px 2px rgba(16,24,40,0.04)'
 };
 
 export default function Clients() {
@@ -145,7 +145,7 @@ export default function Clients() {
           minHeight: 36,
           px: 1.5,
           textTransform: 'none',
-          borderRadius: 2,
+          borderRadius: 1.25,
           fontWeight: 700,
           whiteSpace: 'nowrap',
           borderColor: '#D0D5DD',
@@ -164,7 +164,7 @@ export default function Clients() {
           height: 36,
           flex: '0 0 36px',
           border: '1px solid #EAECF0',
-          borderRadius: 2,
+          borderRadius: 1.25,
           color: '#475467',
           '&:hover': { bgcolor: '#F2F4F7' }
         }}
@@ -184,82 +184,47 @@ export default function Clients() {
 
   return (
     <Box sx={{ width: '100%', maxWidth: 1600, minWidth: 0, mx: 'auto', pb: 3, overflowX: 'clip' }}>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'flex-start', sm: 'center' }}
-        spacing={2}
-        sx={{ mb: 2.5 }}
-      >
-        <Box sx={{ minWidth: 0 }}>
-          <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 0.65 }}>
-            <Box sx={{
-              width: 42, height: 42, flex: '0 0 42px', borderRadius: 2.5,
-              bgcolor: '#EEF2FF', display: 'grid', placeItems: 'center'
-            }}>
-              <Business sx={{ color: '#4F46E5', fontSize: 22 }} />
-            </Box>
-            <Typography
-              variant="h4"
-              sx={{ fontWeight: 800, color: '#101828', letterSpacing: '-0.035em', fontSize: { xs: 25, sm: 30, md: 32 } }}
-            >
-              Client Directory
-            </Typography>
-          </Stack>
-          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
-            Manage customer profiles, delivery locations and notification recipients.
-          </Typography>
-        </Box>
-        <Button
-          variant="contained"
-          startIcon={<Add />}
-          onClick={openAddDialog}
-          disableElevation
-          sx={{
-            minHeight: { xs: 48, sm: 42 },
-            height: { xs: 48, sm: 42 },
-            minWidth: { xs: '100%', sm: 132 },
-            px: 2.25,
-            borderRadius: 2,
-            textTransform: 'none',
-            fontWeight: 750,
-            whiteSpace: 'nowrap',
-            flex: '0 0 auto'
-          }}
-        >
-          Add client
-        </Button>
-      </Stack>
-
-      {error && <Alert severity="error" icon={<ErrorOutlined />} sx={{ mb: 2.5 }}>{error}</Alert>}
-
-      <Card variant="outlined" sx={{ ...surfaceSx, p: { xs: 1.5, sm: 2 }, mb: 2.5, overflow: 'visible', height: 'auto', minHeight: 0, flex: '0 0 auto', alignSelf: 'stretch' }}>
+      <Box sx={{ mb: 2.5, minWidth: 0 }}>
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1.25}
-          alignItems="stretch"
-          sx={{ width: '100%', minWidth: 0, height: 'auto', minHeight: 0, flex: '0 0 auto', alignContent: 'start' }}
+          direction={{ xs: 'column', md: 'row' }}
+          alignItems={{ xs: 'stretch', md: 'center' }}
+          spacing={{ xs: 1.5, md: 2 }}
+          sx={{ minWidth: 0 }}
         >
+          <Box sx={{ minWidth: 0, flex: '0 0 auto' }}>
+            <Stack direction="row" alignItems="center" spacing={1.1}>
+              <Business sx={{ color: '#475467', fontSize: 23 }} />
+              <Typography
+                variant="h5"
+                sx={{ fontWeight: 750, color: '#101828', letterSpacing: '-0.025em', fontSize: { xs: 23, sm: 25 } }}
+              >
+                Client Directory
+              </Typography>
+            </Stack>
+            <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', md: 'block' }, mt: 0.35 }}>
+              Manage customer profiles and notification recipients
+            </Typography>
+          </Box>
           <TextField
-            fullWidth
             size="small"
             placeholder="Search clients, contacts or locations"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             sx={{
-              flex: '1 1 360px',
+              flex: '1 1 380px',
               minWidth: 0,
+              maxWidth: { md: 520 },
               '& .MuiOutlinedInput-root': {
-                minHeight: 42,
+                height: 40,
                 bgcolor: '#FFFFFF',
-                borderRadius: 2
+                borderRadius: 1.5
               },
               '& .MuiOutlinedInput-notchedOutline': { borderColor: '#D0D5DD' },
               '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#98A2B3' },
               '& .MuiInputBase-input': { minWidth: 0 }
             }}
             InputProps={{
-              startAdornment: <InputAdornment position="start"><Search sx={{ color: '#98A2B3' }} /></InputAdornment>,
+              startAdornment: <InputAdornment position="start"><Search sx={{ color: '#667085', fontSize: 20 }} /></InputAdornment>,
               endAdornment: searchQuery ? (
                 <InputAdornment position="end">
                   <IconButton size="small" aria-label="Clear search" onClick={() => setSearchQuery('')}>
@@ -269,15 +234,33 @@ export default function Clients() {
               ) : null
             }}
           />
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ alignSelf: { xs: 'flex-start', sm: 'center' }, whiteSpace: 'nowrap', px: 0.5 }}
+          <Button
+            variant="contained"
+            startIcon={<Add />}
+            onClick={openAddDialog}
+            disableElevation
+            sx={{
+              minHeight: 40,
+              height: 40,
+              minWidth: { xs: '100%', md: 124 },
+              px: 1.8,
+              borderRadius: 1.5,
+              textTransform: 'none',
+              fontWeight: 700,
+              whiteSpace: 'nowrap',
+              flex: '0 0 auto',
+              boxShadow: 'none'
+            }}
           >
-            {filteredClients.length} {filteredClients.length === 1 ? 'result' : 'results'}
-          </Typography>
+            Add Client
+          </Button>
         </Stack>
-      </Card>
+        <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'block', md: 'none' }, mt: 0.75 }}>
+          {filteredClients.length} {filteredClients.length === 1 ? 'result' : 'results'} · Manage customer profiles and notification recipients
+        </Typography>
+      </Box>
+
+      {error && <Alert severity="error" icon={<ErrorOutlined />} sx={{ mb: 2 }}>{error}</Alert>}
 
       <Box sx={{
         display: 'grid',
