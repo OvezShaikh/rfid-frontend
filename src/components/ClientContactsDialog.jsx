@@ -130,18 +130,21 @@ export default function ClientContactsDialog({ client, open, onClose }) {
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
-      <DialogTitle sx={{ px: 3, py: 2.5 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-          <Box>
-            <Typography variant="h6" fontWeight={750} color="#101828">
-              Manage customer contacts
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              {client?.name || 'Client'} · Manage recipients and notification preferences
-            </Typography>
-          </Box>
-          <IconButton onClick={onClose} size="small" aria-label="Close contacts"><Close /></IconButton>
-        </Stack>
+      <DialogTitle sx={{ px: 3, py: 2.5, pr: 7, position: 'relative' }}>
+        <Typography variant="h6" fontWeight={750} color="#101828">
+          Manage customer contacts
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          {client?.name || 'Client'} · Manage recipients and notification preferences
+        </Typography>
+        <IconButton
+          onClick={onClose}
+          size="small"
+          aria-label="Close contacts"
+          sx={{ position: 'absolute', top: 16, right: 16 }}
+        >
+          <Close />
+        </IconButton>
       </DialogTitle>
       <DialogContent dividers sx={{ bgcolor: '#F8FAFC', px: { xs: 2, sm: 3 }, py: 2.5 }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
