@@ -95,6 +95,7 @@ export const bulkCreateAssets = (assets) => api.post('/assets/bulk', { assets })
 
 
 export const getSmsSettings = () => api.get('/sms/settings');
+export const getSmsModemStatus = () => api.get('/sms/modem/status');
 export const saveSmsSettings = (data) => api.put('/sms/settings', data);
 export const getSmsTemplates = () => api.get('/sms/templates');
 export const createSmsTemplate = (data) => api.post('/sms/templates', data);
