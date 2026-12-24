@@ -76,6 +76,10 @@ export const createDevice = (data) => api.post('/devices', data);
 export const getClients = () => api.get('/clients');
 export const createClient = (data) => api.post('/clients', data);
 export const deleteClient = (id) => api.delete(`/clients/${id}`);
+export const getClientContacts = (id) => api.get(`/clients/${id}/contacts`);
+export const createClientContact = (id, data) => api.post(`/clients/${id}/contacts`, data);
+export const updateClientContact = (id, contactId, data) => api.put(`/clients/${id}/contacts/${contactId}`, data);
+export const deleteClientContact = (id, contactId) => api.delete(`/clients/${id}/contacts/${contactId}`);
 
 export const getEmailSettings = () => api.get('/email-settings');
 export const saveEmailSettings = (data) => api.post('/email-settings', data);
