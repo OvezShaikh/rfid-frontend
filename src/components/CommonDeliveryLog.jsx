@@ -29,7 +29,11 @@ export default function CommonDeliveryLog() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 15000);
+    return () => clearInterval(timer);
+  }, [load]);
 
   const retry = async () => {
     if (!selected || selected.channel !== 'Email') return;
