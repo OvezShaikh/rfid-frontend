@@ -48,7 +48,6 @@ export default function SmsNotifications() {
   useEffect(() => { refresh(); }, [refresh]);
 
   const templateByEvent = useMemo(() => new Map(templates.map((t) => [t.event_key, t])), [templates]);
-  const selectedTemplate = templates.find((t) => t.event_key === draft.event_key);
   const automationCount = events.filter((event) => templateByEvent.get(event.key)?.is_active).length;
 
   const saveSettings = async () => {
@@ -76,7 +75,6 @@ export default function SmsNotifications() {
       await loadTemplates();
     } catch (e) { toastError('Delete failed', e.response?.data?.error || e.message); }
   };
-  const startNewTemplate = () => { setEditingId(null); setDraft(blankTemplate); setTab(2); };
   const useTemplateForCompose = (eventKey) => {
     const t = templateByEvent.get(eventKey);
     if (t) setMessage(withBrand(renderPreview(t.body_text)));
