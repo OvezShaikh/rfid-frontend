@@ -6,7 +6,7 @@ import {
 import { AutoAwesome, CheckCircle, InfoOutlined, Refresh, Save, Send, Settings, Sms, Tune } from '@mui/icons-material';
 import {
   getSmsSettings, saveSmsSettings, getSmsTemplates, createSmsTemplate,
-  updateSmsTemplate, deleteSmsTemplate, sendSmsMessage, getSmsLogs, getSmsEvents
+  updateSmsTemplate, deleteSmsTemplate, sendSmsMessage, getSmsLogs, getSmsEvents, getSmsModemStatus
 } from '../services/api';
 import { toastSuccess, toastError } from '../utils/alerts';
 
@@ -21,7 +21,8 @@ const withBrand = (text) => /unostar/i.test(text) ? text : `${text.trim()}\n\n鈥
 
 export default function SmsNotifications() {
   const [tab, setTab] = useState(0);
-  const [settings, setSettings] = useState({ mode: 'mock', modem_port: '', modem_baud_rate: 9600 });
+  const [settings, setSettings] = useState({ mode: 'modem', modem_port: '', modem_baud_rate: 9600 });
+  const [modemStatus, setModemStatus] = useState({ connected: false, configured: false, message: 'Modem has not been configured.' });
   const [events, setEvents] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [logs, setLogs] = useState([]);
@@ -34,17 +35,18 @@ export default function SmsNotifications() {
 
   const loadSettings = useCallback(async () => {
     const r = await getSmsSettings();
-    setSettings({ mode: r.data.mode || 'mock', modem_port: r.data.modem_port || '', modem_baud_rate: r.data.modem_baud_rate || 9600 });
+    setSettings({ mode: 'modem', modem_port: r.data.modem_port || '', modem_baud_rate: r.data.modem_baud_rate || 9600 });
   }, []);
   const loadTemplates = useCallback(async () => { const r = await getSmsTemplates(); setTemplates(r.data || []); }, []);
   const loadLogs = useCallback(async () => { const r = await getSmsLogs({ limit: 100 }); setLogs(r.data || []); }, []);
   const loadEvents = useCallback(async () => { const r = await getSmsEvents(); setEvents(r.data || []); }, []);
+  const loadModemStatus = useCallback(async () => { const r = await getSmsModemStatus(); setModemStatus(r.data || { connected: false, configured: false }); }, []);
   const refresh = useCallback(async () => {
     setLoading(true); setError('');
-    try { await Promise.all([loadSettings(), loadTemplates(), loadLogs(), loadEvents()]); }
+    try { await Promise.all([loadSettings(), loadTemplates(), loadLogs(), loadEvents(), loadModemStatus()]); }
     catch (e) { setError(e.response?.data?.error || e.message || 'Could not load SMS settings.'); }
     finally { setLoading(false); }
-  }, [loadSettings, loadTemplates, loadLogs, loadEvents]);
+  }, [loadSettings, loadTemplates, loadLogs, loadEvents, loadModemStatus]);
   useEffect(() => { refresh(); }, [refresh]);
 
   const templateByEvent = useMemo(() => new Map(templates.map((t) => [t.event_key, t])), [templates]);
@@ -52,9 +54,9 @@ export default function SmsNotifications() {
 
   const saveSettings = async () => {
     try {
-      await saveSmsSettings({ mode: 'mock', modem_port: settings.modem_port || null, modem_baud_rate: Number(settings.modem_baud_rate) || 9600 });
-      toastSuccess('Settings saved', 'Mock mode remains enforced. No real SMS can be sent.');
-      await loadSettings();
+      await saveSmsSettings({ modem_port: settings.modem_port || null, modem_baud_rate: Number(settings.modem_baud_rate) || 9600 });
+      toastSuccess('Settings saved', 'Live modem configuration has been saved.');
+      await Promise.all([loadSettings(), loadModemStatus()]);
     } catch (e) { toastError('Settings not saved', e.response?.data?.error || e.message); }
   };
 
@@ -86,27 +88,25 @@ export default function SmsNotifications() {
     const t = templateByEvent.get(eventKey);
     if (t) setMessage(withBrand(renderPreview(t.body_text)));
   };
-  const runMock = async () => {
+  const runLiveSend = async () => {
+    if (!window.confirm(`Send a real SMS to ${phone}? Your GSM SIM may incur carrier charges.`)) return;
     try {
       const r = await sendSmsMessage({ phone_number: phone, message });
-      toastSuccess('Mock SMS recorded', r.data.message);
+      toastSuccess('SMS sent to modem', r.data.message || 'The modem accepted the message for transmission.');
       await loadLogs();
-    } catch (e) { toastError('Mock test failed', e.response?.data?.error || e.message); }
+    } catch (e) { toastError('SMS not sent', e.response?.data?.error || e.message); await loadLogs(); }
   };
 
   return (
     <Stack spacing={2.5}>
-      <Alert severity="warning" icon={<Sms />}>
-        <strong>Test mode only.</strong> Automatic events and manual tests create simulated records; no message is transmitted to a mobile network. Real modem transmission remains locked until the USB dongle and its SMS/AT-command support are verified.
-      </Alert>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
 
       <Card variant="outlined" sx={{ borderRadius: 3 }}>
         <CardContent sx={{ pb: '12px !important' }}>
           <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', md: 'center' }} spacing={2}>
             <Box>
-              <Stack direction="row" spacing={1} alignItems="center"><Sms color="primary" /><Typography variant="h5" fontWeight={800}>UnoTrace SMS Center</Typography><Chip size="small" color="warning" label="Mock mode" /></Stack>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>Templates, event automation and modem preparation in one place.</Typography>
+              <Stack direction="row" spacing={1} alignItems="center"><Sms color="primary" /><Typography variant="h5" fontWeight={800}>UnoTrace SMS Center</Typography><Chip size="small" color={modemStatus.connected ? "success" : "warning"} label={modemStatus.connected ? "Modem connected" : "Modem disconnected"} /></Stack>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>Live SMS sending, automated notifications and modem connectivity.</Typography>
             </Box>
             <Button startIcon={<Refresh />} onClick={refresh} disabled={loading}>Refresh data</Button>
           </Stack>
@@ -119,7 +119,7 @@ export default function SmsNotifications() {
             <Tab icon={<AutoAwesome fontSize="small" />} iconPosition="start" label="Overview" />
             <Tab icon={<Tune fontSize="small" />} iconPosition="start" label="Automation" />
             <Tab icon={<Sms fontSize="small" />} iconPosition="start" label="Templates" />
-            <Tab icon={<Send fontSize="small" />} iconPosition="start" label="Compose & Test" />
+            <Tab icon={<Send fontSize="small" />} iconPosition="start" label="Compose SMS" />
             <Tab icon={<Settings fontSize="small" />} iconPosition="start" label="Modem Settings" />
           </Tabs>
         </CardContent>
@@ -129,7 +129,7 @@ export default function SmsNotifications() {
         {[
           { title: 'Event automations', value: automationCount, note: 'Active event templates' },
           { title: 'Saved templates', value: templates.length, note: 'Reusable SMS formats' },
-          { title: 'Simulated sends', value: logs.length, note: 'Recent test and automation records' }
+          { title: 'SMS activity', value: logs.length, note: 'Recent transmission records' }
         ].map((item) => <Card key={item.title} variant="outlined" sx={{ borderRadius: 3 }}><CardContent><Typography color="text.secondary" variant="body2">{item.title}</Typography><Typography variant="h3" fontWeight={800} sx={{ my: 1 }}>{item.value}</Typography><Typography variant="caption" color="text.secondary">{item.note}</Typography></CardContent></Card>)}
         <Card variant="outlined" sx={{ gridColumn: { md: '1 / -1' }, borderRadius: 3 }}><CardContent>
           <Typography fontWeight={800} variant="h6">Unostar message identity</Typography>
@@ -172,7 +172,7 @@ export default function SmsNotifications() {
             <TextField label="Template name" value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
             <TextField label="SMS message" multiline minRows={4} maxRows={8} inputProps={{ maxLength: 1500 }} value={draft.body_text} onChange={(e) => setDraft((d) => ({ ...d, body_text: e.target.value }))} helperText={`${draft.body_text.length}/1500 characters. Insert variables exactly as shown above.`} />
             <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover' }}>
-              <Typography variant="caption" fontWeight={700} color="text.secondary">LIVE PREVIEW 路 SAMPLE DATA</Typography>
+              <Typography variant="caption" fontWeight={700} color="text.secondary">MESSAGE PREVIEW 路 SAMPLE DATA</Typography>
               <Typography sx={{ mt: 1, whiteSpace: 'pre-wrap' }}>{withBrand(renderPreview(draft.body_text || 'Your message preview will appear here.'))}</Typography>
             </Paper>
             <Stack direction="row" spacing={1}>
@@ -187,31 +187,48 @@ export default function SmsNotifications() {
             <Stack direction="row" spacing={1} alignItems="center"><FormControlLabel control={<Switch size="small" checked={Boolean(t.is_active)} onChange={(e) => toggleTemplate(t, e.target.checked)} />} label={t.is_active ? 'Automation on' : 'Paused'} /><Button size="small" onClick={() => editTemplate(t)}>Edit</Button><Button size="small" color="error" onClick={() => removeTemplate(t.id)}>Delete</Button></Stack>
           </Stack>
         </CardContent></Card>)}
-        {templates.length === 0 && <Alert severity="info">No templates yet. Create one for an event above to activate its automatic mock notification.</Alert>}
+        {templates.length === 0 && <Alert severity="info">No templates yet. Create an event template to activate automatic notifications.</Alert>}
       </Stack>}
 
       {tab === 3 && <Card variant="outlined" sx={{ borderRadius: 3 }}><CardContent>
-        <Typography variant="h6" fontWeight={800}>Compose a mock SMS</Typography>
+        <Typography variant="h6" fontWeight={800}>Compose SMS</Typography>
         <Stack spacing={2} sx={{ mt: 2 }}>
           <TextField label="Load from template" select value="" onChange={(e) => useTemplateForCompose(e.target.value)} helperText="Choose a template to load its sample preview into the message box.">
             {templates.map((t) => <MenuItem key={t.id} value={t.event_key}>{t.name} 路 {t.event_key}</MenuItem>)}
           </TextField>
           <TextField label="Indian mobile number" placeholder="+91 9876543210" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          <TextField label="Message" multiline minRows={4} inputProps={{ maxLength: 1600 }} value={message} onChange={(e) => setMessage(e.target.value)} helperText={`${message.length}/1600 characters 路 Mock only`} />
-          <Button variant="contained" startIcon={<Send />} onClick={runMock} disabled={!phone.trim() || !message.trim()}>Record mock SMS (no transmission)</Button>
+          <TextField label="Message" multiline minRows={4} inputProps={{ maxLength: 1600 }} value={message} onChange={(e) => setMessage(e.target.value)} helperText={`${message.length}/1600 characters`} />
+          <Button variant="contained" startIcon={<Send />} onClick={runLiveSend} disabled={!phone.trim() || !message.trim() || !modemStatus.connected}>Send SMS</Button>
         </Stack>
       </CardContent></Card>}
 
-      {tab === 4 && <Card variant="outlined" sx={{ borderRadius: 3 }}><CardContent>
-        <Stack spacing={2}>
-          <Typography variant="h6" fontWeight={800}>USB GSM/LTE modem configuration</Typography>
-          <Alert severity="warning">Do not switch to real sending. The dongle model, COM port, SMS AT commands and SIM registration must be checked first.</Alert>
-          <TextField select label="Sending mode" value="mock" disabled helperText="Only mock mode is available in this version."><MenuItem value="mock">Mock / Test only</MenuItem></TextField>
-          <TextField label="Expected modem COM port (optional)" placeholder="COM3" value={settings.modem_port} onChange={(e) => setSettings((s) => ({ ...s, modem_port: e.target.value.toUpperCase() }))} helperText="Saving a port does not connect to the device." />
-          <TextField select label="Baud rate" value={String(settings.modem_baud_rate)} onChange={(e) => setSettings((s) => ({ ...s, modem_baud_rate: Number(e.target.value) }))}>{[9600, 19200, 38400, 57600, 115200].map((rate) => <MenuItem key={rate} value={String(rate)}>{rate}</MenuItem>)}</TextField>
-          <Button variant="contained" startIcon={<Save />} onClick={saveSettings}>Save modem notes</Button>
-        </Stack>
-      </CardContent></Card>}
+      {tab === 4 && <Card variant="outlined" sx={{ borderRadius: 3 }}>
+        <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+          <Stack spacing={2.5}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={1}>
+              <Box>
+                <Typography variant="h6" fontWeight={800}>GSM modem connection</Typography>
+                <Typography variant="body2" color="text.secondary">Configure the USB modem connected to the UnoTrace Windows server.</Typography>
+              </Box>
+              <Chip color={modemStatus.connected ? 'success' : modemStatus.configured ? 'warning' : 'default'} label={modemStatus.connected ? 'Connected' : modemStatus.configured ? 'Not responding' : 'Not configured'} />
+            </Stack>
+            <Alert severity={modemStatus.connected && modemStatus.registered && modemStatus.simReady ? 'success' : 'info'}>
+              {modemStatus.connected
+                ? `Modem responds on ${modemStatus.port}. Network registration: ${modemStatus.registered ? 'registered' : 'not registered'}; SIM: ${modemStatus.simReady ? 'ready' : 'not ready'}.`
+                : modemStatus.message || 'Connect the modem and configure its AT-command COM port.'}
+            </Alert>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 2fr) minmax(0, 1fr)' }, gap: 2 }}>
+              <TextField fullWidth label="Modem COM port" placeholder="COM3" value={settings.modem_port} onChange={(e) => setSettings((s) => ({ ...s, modem_port: e.target.value.toUpperCase() }))} helperText="Use the modem's AT-command port shown in Windows Device Manager." />
+              <TextField fullWidth select label="Baud rate" value={String(settings.modem_baud_rate)} onChange={(e) => setSettings((s) => ({ ...s, modem_baud_rate: Number(e.target.value) }))}>{[9600, 19200, 38400, 57600, 115200].map((rate) => <MenuItem key={rate} value={String(rate)}>{rate}</MenuItem>)}</TextField>
+            </Box>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+              <Button variant="contained" startIcon={<Save />} onClick={saveSettings} disabled={!/^COM\d{1,3}$/i.test(settings.modem_port.trim())}>Save modem settings</Button>
+              <Button variant="outlined" startIcon={<Refresh />} onClick={loadModemStatus}>Check connection</Button>
+            </Stack>
+            <Typography variant="caption" color="text.secondary">A successful modem connection does not by itself confirm carrier delivery. The modem, SIM, network registration and applicable operator requirements must all be valid before sending.</Typography>
+          </Stack>
+        </CardContent>
+      </Card>}
     </Stack>
   );
 }
