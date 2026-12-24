@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert, Box, Button, Card, CardContent, Chip, Divider, MenuItem, Paper,
-  Stack, Tab, Tabs, TextField, Typography
+  Alert, Box, Button, Card, CardContent, Chip, Divider, FormControlLabel, MenuItem, Paper,
+  Stack, Switch, Tab, Tabs, TextField, Typography
 } from '@mui/material';
 import { AutoAwesome, CheckCircle, InfoOutlined, Refresh, Save, Send, Settings, Sms, Tune } from '@mui/icons-material';
 import {
@@ -67,6 +67,13 @@ export default function SmsNotifications() {
     } catch (e) { toastError('Template not saved', e.response?.data?.error || e.message); }
   };
   const editTemplate = (t) => { setEditingId(t.id); setDraft({ event_key: t.event_key, name: t.name, body_text: t.body_text }); setTab(2); };
+  const toggleTemplate = async (template, active) => {
+    try {
+      await updateSmsTemplate(template.id, { name: template.name, body_text: template.body_text, is_active: active });
+      toastSuccess(active ? 'Automation enabled' : 'Automation paused', template.name);
+      await loadTemplates();
+    } catch (e) { toastError('Template status not updated', e.response?.data?.error || e.message); }
+  };
   const removeTemplate = async (id) => {
     if (!window.confirm('Delete this SMS template? Automated notifications for its event will stop.')) return;
     try {
@@ -159,7 +166,7 @@ export default function SmsNotifications() {
           <Typography variant="h6" fontWeight={800}>{editingId ? 'Edit SMS template' : 'Create SMS template'}</Typography>
           <Stack spacing={2} sx={{ mt: 2 }}>
             <TextField select label="Event key (auto-fetched)" value={draft.event_key} disabled={Boolean(editingId)} onChange={(e) => setDraft((d) => ({ ...d, event_key: e.target.value }))} helperText="Select an event. The internal key is filled automatically.">
-              {events.map((event) => <MenuItem key={event.key} value={event.key}>{event.label} · {event.key}</MenuItem>)}
+              {events.filter((event) => !templateByEvent.has(event.key)).map((event) => <MenuItem key={event.key} value={event.key}>{event.label} · {event.key}</MenuItem>)}
             </TextField>
             {draft.event_key && <Alert severity="info" icon={<InfoOutlined />}>{events.find((e) => e.key === draft.event_key)?.variables?.map((v) => `{{${v}}}`).join('  ·  ')}</Alert>}
             <TextField label="Template name" value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
@@ -177,7 +184,7 @@ export default function SmsNotifications() {
         {templates.map((t) => <Card key={t.id} variant="outlined" sx={{ borderRadius: 3 }}><CardContent>
           <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={2}>
             <Box sx={{ flex: 1 }}><Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap"><Typography fontWeight={800}>{t.name}</Typography><Chip size="small" label={t.is_active ? 'Active' : 'Inactive'} color={t.is_active ? 'success' : 'default'} /></Stack><Typography variant="caption" color="text.secondary">{t.event_key}</Typography><Typography sx={{ mt: 1, whiteSpace: 'pre-wrap' }}>{t.body_text}</Typography></Box>
-            <Stack direction="row" spacing={1}><Button size="small" onClick={() => editTemplate(t)}>Edit</Button><Button size="small" color="error" onClick={() => removeTemplate(t.id)}>Delete</Button></Stack>
+            <Stack direction="row" spacing={1} alignItems="center"><FormControlLabel control={<Switch size="small" checked={Boolean(t.is_active)} onChange={(e) => toggleTemplate(t, e.target.checked)} />} label={t.is_active ? 'Automation on' : 'Paused'} /><Button size="small" onClick={() => editTemplate(t)}>Edit</Button><Button size="small" color="error" onClick={() => removeTemplate(t.id)}>Delete</Button></Stack>
           </Stack>
         </CardContent></Card>)}
         {templates.length === 0 && <Alert severity="info">No templates yet. Create one for an event above to activate its automatic mock notification.</Alert>}
