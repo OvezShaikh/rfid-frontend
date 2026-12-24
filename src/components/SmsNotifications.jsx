@@ -264,7 +264,15 @@ export default function SmsNotifications() {
               </TextField>
               {selectedRecipientClient && selectedClientContacts.length === 0
                 ? <Typography variant="caption" color="text.secondary">This client has no active contacts.</Typography>
-                : selectedClientContacts.map((contact) => {
+                : <>
+                  {selectedClientContacts.some((contact) => normalizeIndianPhone(contact.phone)) && (
+                    <FormControlLabel sx={{ mx: 0 }} control={<Checkbox size="small"
+                      checked={selectedClientContacts.filter((contact) => normalizeIndianPhone(contact.phone)).every((contact) => selectedContactIds.includes(String(contact.id)))}
+                      onChange={(event) => setSelectedContactIds(event.target.checked
+                        ? selectedClientContacts.filter((contact) => normalizeIndianPhone(contact.phone)).map((contact) => String(contact.id))
+                        : [])} />} label={<Typography variant="body2" fontWeight={700}>Select all contacts with mobile numbers</Typography>} />
+                  )}
+                  {selectedClientContacts.map((contact) => {
                   const normalizedPhone = normalizeIndianPhone(contact.phone);
                   return <FormControlLabel key={contact.id} sx={{ mx: 0, alignItems: 'flex-start' }}
                     control={<Checkbox size="small" checked={selectedContactIds.includes(String(contact.id))} disabled={!normalizedPhone}
@@ -274,6 +282,7 @@ export default function SmsNotifications() {
                     label={<Box sx={{ pt: 0.5 }}><Typography variant="body2" fontWeight={600}>{contact.contact_name}</Typography>
                       <Typography variant="caption" color="text.secondary">{normalizedPhone || 'No valid Indian mobile number'}{contact.role ? ' · ' + contact.role : ''}</Typography></Box>} />;
                 })}
+                  </>}
               <Stack direction="row" justifyContent="flex-end">
                 <Button size="small" variant="outlined" onClick={addSelectedClientPhones} disabled={!selectedContactIds.length}>Add selected numbers</Button>
               </Stack>
