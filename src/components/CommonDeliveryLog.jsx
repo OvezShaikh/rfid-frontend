@@ -8,7 +8,8 @@ import { Refresh, Visibility, Close, Replay, History } from '@mui/icons-material
 import { getUnifiedDeliveryLog, retryEmail } from '../services/api';
 import { toastSuccess, toastError } from '../utils/alerts';
 
-const statusColor = (status) => ({ sent: 'success', failed: 'error', pending: 'warning', simulated: 'info' }[status] || 'default');
+const statusColor = (status) => ({ sent: 'success', failed: 'error', pending: 'warning', simulated: 'default' }[status] || 'default');
+const statusLabel = (status) => status === 'simulated' ? 'Legacy record' : status;
 
 export default function CommonDeliveryLog() {
   const [rows, setRows] = useState([]);
@@ -23,7 +24,7 @@ export default function CommonDeliveryLog() {
       const response = await getUnifiedDeliveryLog({ limit: 150 });
       setRows(response.data || []);
     } catch (e) {
-      setError(e.response?.data?.error || 'Could not load the combined delivery history. Check that the reviewed SMS enhancement migration has been applied.');
+      setError(e.response?.data?.error || 'Could not load the combined delivery history. Check the SMS database migration and backend logs.');
     } finally {
       setLoading(false);
     }
@@ -72,7 +73,7 @@ export default function CommonDeliveryLog() {
           </Stack>
           {error && <Alert severity="warning" sx={{ mt: 2 }}>{error}</Alert>}
           <Box sx={{ overflowX: 'auto', mt: 2 }}>
-            <Table size="small">
+            <Table size="small" sx={{ minWidth: 900 }}>
               <TableHead><TableRow>
                 <TableCell>Time</TableCell><TableCell>Channel</TableCell><TableCell>Event</TableCell>
                 <TableCell>Recipient</TableCell><TableCell>Message / Subject</TableCell><TableCell>Status</TableCell><TableCell />
@@ -85,7 +86,7 @@ export default function CommonDeliveryLog() {
                     <TableCell>{row.event_key || 'Manual'}</TableCell>
                     <TableCell sx={{ maxWidth: 190, overflowWrap: 'anywhere' }}>{row.recipient || '—'}</TableCell>
                     <TableCell sx={{ maxWidth: 260 }}><Typography variant="body2" noWrap>{row.summary || '—'}</Typography></TableCell>
-                    <TableCell><Chip size="small" label={row.status} color={statusColor(row.status)} /></TableCell>
+                    <TableCell><Chip size="small" label={statusLabel(row.status)} color={statusColor(row.status)} /></TableCell>
                     <TableCell><IconButton size="small" aria-label="View delivery details"><Visibility fontSize="small" /></IconButton></TableCell>
                   </TableRow>
                 ))}
@@ -104,7 +105,7 @@ export default function CommonDeliveryLog() {
           </DialogTitle>
           <DialogContent dividers>
             <Stack spacing={1.5}>
-              <Stack direction="row" spacing={1}><Chip size="small" label={selected.channel} /><Chip size="small" label={selected.status} color={statusColor(selected.status)} />{selected.event_key && <Chip size="small" label={selected.event_key} variant="outlined" />}</Stack>
+              <Stack direction="row" spacing={1}><Chip size="small" label={selected.channel} /><Chip size="small" label={statusLabel(selected.status)} color={statusColor(selected.status)} />{selected.event_key && <Chip size="small" label={selected.event_key} variant="outlined" />}</Stack>
               <Box><Typography variant="caption" color="text.secondary">RECIPIENT</Typography><Typography sx={{ overflowWrap: 'anywhere' }}>{selected.recipient || '—'}</Typography></Box>
               <Divider />
               <Box><Typography variant="caption" color="text.secondary">{selected.channel === 'Email' ? 'SUBJECT' : 'MESSAGE'}</Typography><Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{selected.summary || '—'}</Typography></Box>
