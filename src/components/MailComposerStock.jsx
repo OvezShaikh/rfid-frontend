@@ -246,7 +246,15 @@ export default function MailComposerStock() {
                   {loadingRecipientDirectory ? <Typography variant="caption" color="text.secondary">Loading client contacts…</Typography>
                     : selectedRecipientClient && selectedClientContacts.length === 0
                       ? <Typography variant="caption" color="text.secondary">This client has no active contacts.</Typography>
-                      : selectedClientContacts.map((contact) => {
+                      : <>
+                        {selectedClientContacts.some((contact) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(contact.email || '').trim())) && (
+                          <FormControlLabel sx={{ mx: 0 }} control={<Checkbox size="small"
+                            checked={selectedClientContacts.filter((contact) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(contact.email || '').trim())).every((contact) => selectedContactIds.includes(String(contact.id)))}
+                            onChange={(event) => setSelectedContactIds(event.target.checked
+                              ? selectedClientContacts.filter((contact) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(contact.email || '').trim())).map((contact) => String(contact.id))
+                              : [])} />} label={<Typography variant="body2" fontWeight={700}>Select all contacts with email</Typography>} />
+                        )}
+                        {selectedClientContacts.map((contact) => {
                         const email = String(contact.email || '').trim();
                         const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
                         return <FormControlLabel key={contact.id} sx={{ mx: 0, alignItems: 'flex-start' }}
@@ -257,6 +265,7 @@ export default function MailComposerStock() {
                           label={<Box sx={{ pt: 0.5 }}><Typography variant="body2" fontWeight={600}>{contact.contact_name}</Typography>
                             <Typography variant="caption" color="text.secondary">{validEmail ? email : 'No valid email address'}{contact.role ? ' · ' + contact.role : ''}</Typography></Box>} />;
                       })}
+                      </>}
                   <Stack direction="row" justifyContent="flex-end">
                     <Button size="small" variant="outlined" onClick={addSelectedClientEmails} disabled={!selectedContactIds.length}>Add selected to To</Button>
                   </Stack>
