@@ -247,11 +247,11 @@ export default function MailComposerStock() {
                     : selectedRecipientClient && selectedClientContacts.length === 0
                       ? <Typography variant="caption" color="text.secondary">This client has no active contacts.</Typography>
                       : <>
-                        {selectedClientContacts.some((contact) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(contact.email || '').trim())) && (
+                        {selectedClientContacts.some((contact) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(contact.email || '').trim())) && (
                           <FormControlLabel sx={{ mx: 0 }} control={<Checkbox size="small"
-                            checked={selectedClientContacts.filter((contact) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(contact.email || '').trim())).every((contact) => selectedContactIds.includes(String(contact.id)))}
+                            checked={selectedClientContacts.filter((contact) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(contact.email || '').trim())).every((contact) => selectedContactIds.includes(String(contact.id)))}
                             onChange={(event) => setSelectedContactIds(event.target.checked
-                              ? selectedClientContacts.filter((contact) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(contact.email || '').trim())).map((contact) => String(contact.id))
+                              ? selectedClientContacts.filter((contact) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(contact.email || '').trim())).map((contact) => String(contact.id))
                               : [])} />} label={<Typography variant="body2" fontWeight={700}>Select all contacts with email</Typography>} />
                         )}
                         {selectedClientContacts.map((contact) => {
