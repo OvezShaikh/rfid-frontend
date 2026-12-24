@@ -124,7 +124,11 @@ export default function ClientContactsDialog({ client, open, onClose }) {
                 <Box sx={{ display: 'flex', flexWrap: 'wrap' }}>
                   {group.fields.map(([key, label]) => (
                     <Box key={key} sx={{ width: { xs: '100%', sm: '50%' } }}>
-                      <FormControlLabel control={<Checkbox checked={Boolean(form[key])} onChange={e => setForm({ ...form, [key]: e.target.checked })} />} label={label} />
+                      <FormControlLabel control={<Checkbox
+                        checked={Boolean(form[key])}
+                        disabled={(key.endsWith('_email') && !form.email.trim()) || (key.endsWith('_sms') && !form.phone.trim())}
+                        onChange={e => setForm({ ...form, [key]: e.target.checked })}
+                      />} label={label} />
                     </Box>
                   ))}
                 </Box>
