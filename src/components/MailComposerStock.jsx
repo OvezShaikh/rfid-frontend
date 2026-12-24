@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, Checkbox, Chip, CircularProgress, Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material';
 import { AttachFile, Download, FileUpload, FormatBold, FormatItalic, FormatUnderlined, Send, Schedule, TableView } from '@mui/icons-material';
-import { getDailyStockEmailSchedule, saveDailyStockEmailSchedule, sendComposedEmail, sendDailyStockEmailNow, getLocations, downloadLocationStockWorkbook } from '../services/api';
+import { getDailyStockEmailSchedule, saveDailyStockEmailSchedule, sendComposedEmail, sendDailyStockEmailNow, getLocations, downloadLocationStockWorkbook, getClientRecipientDirectory } from '../services/api';
 
 const ACCEPTED = '.pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg,.txt';
 const MAX_FILE = 5 * 1024 * 1024;
@@ -60,6 +60,11 @@ export default function MailComposerStock() {
   const [runningStock, setRunningStock] = useState(false);
   const [schedule, setSchedule] = useState({ enabled: false, time: '00:00', timezone: 'Asia/Kolkata' });
   const [status, setStatus] = useState(null);
+  const [clientDirectory, setClientDirectory] = useState([]);
+  const [selectedRecipientClient, setSelectedRecipientClient] = useState('');
+  const [selectedContactIds, setSelectedContactIds] = useState([]);
+  const [loadingRecipientDirectory, setLoadingRecipientDirectory] = useState(true);
+  const [recipientDirectoryError, setRecipientDirectoryError] = useState('');
 
   useEffect(() => {
     if (!selectedLocation || !locations.length) return;
@@ -91,7 +96,25 @@ export default function MailComposerStock() {
       if (rows.length) setSelectedLocation(String(rows[0].id));
     }).catch(() => setStatus({ type: 'error', message: 'Could not load locations. Refresh the page and try again.' }))
       .finally(() => setLoadingLocations(false));
+
+    getClientRecipientDirectory()
+      .then(({ data }) => setClientDirectory(Array.isArray(data) ? data : []))
+      .catch((error) => setRecipientDirectoryError(error.response?.data?.error || 'Client contact selection is unavailable. You can still enter recipients manually.'))
+      .finally(() => setLoadingRecipientDirectory(false));
   }, []);
+
+  const selectedClient = clientDirectory.find((client) => String(client.id) === String(selectedRecipientClient));
+  const selectedClientContacts = selectedClient?.contacts || [];
+  const addSelectedClientEmails = () => {
+    const selectedEmails = selectedClientContacts
+      .filter((contact) => selectedContactIds.includes(String(contact.id)))
+      .map((contact) => String(contact.email || '').trim().toLowerCase())
+      .filter((email) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email));
+    const existingEmails = String(to || '').split(/[;,\\n]/).map((email) => email.trim()).filter(Boolean);
+    const merged = [...new Map([...existingEmails, ...selectedEmails].map((email) => [email.toLowerCase(), email])).values()];
+    setTo(merged.join(', '));
+    setSelectedContactIds([]);
+  };
 
   const totalAttachmentBytes = attachments.reduce((sum, file) => sum + file.size, 0) + (stockAttachment?.size || 0);
   const attachmentCount = attachments.length + (stockAttachment ? 1 : 0);
@@ -207,6 +230,39 @@ export default function MailComposerStock() {
           </Stack>
           <Stack spacing={1.5}>
             <TextField label="To" placeholder="name@company.com, another@company.com" value={to} onChange={e => setTo(e.target.value)} fullWidth size="small" />
+            <Card variant="outlined" sx={{ borderRadius: 2, bgcolor: 'action.hover' }}>
+              <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+                <Stack spacing={1.25}>
+                  <Box>
+                    <Typography fontWeight={700}>Add recipients from a client</Typography>
+                    <Typography variant="caption" color="text.secondary">Choose active contacts belonging to one client. This adds their email addresses to To; manual recipient entry remains available.</Typography>
+                  </Box>
+                  {recipientDirectoryError && <Alert severity="info">{recipientDirectoryError}</Alert>}
+                  <TextField select size="small" fullWidth label="Client" value={selectedRecipientClient}
+                    onChange={(event) => { setSelectedRecipientClient(event.target.value); setSelectedContactIds([]); }}
+                    disabled={loadingRecipientDirectory || !clientDirectory.length}>
+                    {clientDirectory.map((client) => <MenuItem key={client.id} value={String(client.id)}>{client.name}</MenuItem>)}
+                  </TextField>
+                  {loadingRecipientDirectory ? <Typography variant="caption" color="text.secondary">Loading client contacts…</Typography>
+                    : selectedRecipientClient && selectedClientContacts.length === 0
+                      ? <Typography variant="caption" color="text.secondary">This client has no active contacts.</Typography>
+                      : selectedClientContacts.map((contact) => {
+                        const email = String(contact.email || '').trim();
+                        const validEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+                        return <FormControlLabel key={contact.id} sx={{ mx: 0, alignItems: 'flex-start' }}
+                          control={<Checkbox size="small" checked={selectedContactIds.includes(String(contact.id))} disabled={!validEmail}
+                            onChange={(event) => setSelectedContactIds((current) => event.target.checked
+                              ? [...current, String(contact.id)]
+                              : current.filter((id) => id !== String(contact.id)))} />}
+                          label={<Box sx={{ pt: 0.5 }}><Typography variant="body2" fontWeight={600}>{contact.contact_name}</Typography>
+                            <Typography variant="caption" color="text.secondary">{validEmail ? email : 'No valid email address'}{contact.role ? ' · ' + contact.role : ''}</Typography></Box>} />;
+                      })}
+                  <Stack direction="row" justifyContent="flex-end">
+                    <Button size="small" variant="outlined" onClick={addSelectedClientEmails} disabled={!selectedContactIds.length}>Add selected to To</Button>
+                  </Stack>
+                </Stack>
+              </CardContent>
+            </Card>
             <Stack direction="row" spacing={1}>
               {!showCc && <Button size="small" onClick={() => setShowCc(true)}>Add CC</Button>}
               {!showBcc && <Button size="small" onClick={() => setShowBcc(true)}>Add BCC</Button>}
