@@ -6,6 +6,7 @@ import EmailGroups from '../components/EmailGroups';
 import EmailTemplates from '../components/EmailTemplates';
 import EmailLog from '../components/EmailLog';
 import MailComposerStock from '../components/MailComposerStock';
+import SmsNotifications from '../components/SmsNotifications';
 
 export default function EmailSettingsPage() {
   const [tab, setTab] = useState(0);
@@ -72,7 +73,7 @@ export default function EmailSettingsPage() {
     <Box sx={{ p: 3, width: '100%', maxWidth: 1200, mx: 'auto' }}>
       <Typography variant="h4" fontWeight="bold" gutterBottom>Email & Notifications</Typography>
       <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-        Manage recipients, customer groups, templates, compose emails and automate stock reports.
+        Manage email and SMS recipients, templates, manual notifications and delivery activity.
       </Typography>
       <Box
         sx={{
@@ -146,6 +147,7 @@ export default function EmailSettingsPage() {
             <Tab label="Templates" />
             <Tab label="Compose & Stock" />
             <Tab label="Delivery Log" />
+            <Tab label="SMS Notifications" />
           </Tabs>
         </Box>
 
@@ -175,6 +177,7 @@ export default function EmailSettingsPage() {
       {tab === 2 && <EmailTemplates />}
       {tab === 3 && <MailComposerStock />}
       {tab === 4 && <EmailLog />}
+      {tab === 5 && <SmsNotifications />}
     </Box>
   );
 }
