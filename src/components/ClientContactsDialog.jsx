@@ -13,6 +13,9 @@ const blank = {
   contact_name: '', role: '', email: '', phone: '', is_active: true,
   notify_dc_created_email: false, notify_dc_created_sms: false,
   notify_dc_acknowledged_email: false, notify_dc_acknowledged_sms: false,
+  notify_component_dispatch_sms: false,
+  notify_component_received_sms: false,
+  notify_component_returned_sms: false,
   notify_mis_email: false, notify_mis_sms: false,
   notify_operational_email: false, notify_operational_sms: false
 };
@@ -29,6 +32,15 @@ const notificationGroups = [
     items: [{ label: 'Delivery challan acknowledged', email: 'notify_dc_acknowledged_email', sms: 'notify_dc_acknowledged_sms' }]
   },
   {
+    title: 'Handheld component movements',
+    description: 'Notifications based on RFID component scans. Vehicle and driver details are not used.',
+    items: [
+      { label: 'Components dispatched', sms: 'notify_component_dispatch_sms' },
+      { label: 'Components received', sms: 'notify_component_received_sms' },
+      { label: 'Components returned', sms: 'notify_component_returned_sms' }
+    ]
+  },
+  {
     title: 'Reports',
     description: 'Choose channels separately for each report.',
     items: [
@@ -43,6 +55,9 @@ const channelLabels = {
   notify_dc_created_sms: 'DC created · SMS',
   notify_dc_acknowledged_email: 'DC acknowledged · Email',
   notify_dc_acknowledged_sms: 'DC acknowledged · SMS',
+  notify_component_dispatch_sms: 'Component dispatch · SMS',
+  notify_component_received_sms: 'Component received · SMS',
+  notify_component_returned_sms: 'Component returned · SMS',
   notify_mis_email: 'MIS · Email',
   notify_mis_sms: 'MIS · SMS',
   notify_operational_email: 'Operational · Email',
@@ -129,8 +144,8 @@ export default function ClientContactsDialog({ client, open, onClose }) {
     .map(([, label]) => label);
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
-      <DialogTitle sx={{ px: 3, py: 2.5, pr: 7, position: 'relative' }}>
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 2, overflow: 'hidden', maxHeight: 'min(90vh, 900px)' } }}>
+      <DialogTitle sx={{ px: { xs: 2, sm: 3 }, py: 2, pr: 7, position: 'relative', borderBottom: '1px solid #EAECF0', bgcolor: '#FFFFFF' }}>
         <Typography variant="h6" fontWeight={750} color="#101828">
           Manage customer contacts
         </Typography>
@@ -146,9 +161,9 @@ export default function ClientContactsDialog({ client, open, onClose }) {
           <Close />
         </IconButton>
       </DialogTitle>
-      <DialogContent dividers sx={{ bgcolor: '#F8FAFC', px: { xs: 2, sm: 3 }, py: 2.5 }}>
+      <DialogContent dividers sx={{ bgcolor: '#F5F7FA', px: { xs: 1.5, sm: 3 }, py: { xs: 2, sm: 2.5 } }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} spacing={1.5} sx={{ mb: 2 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} spacing={1.5} sx={{ mb: 2, p: { xs: 1.5, sm: 2 }, bgcolor: '#FFFFFF', border: '1px solid #E4E7EC', borderRadius: 1.5 }}>
           <Box>
             <Typography fontWeight={700} color="#101828">{contacts.length} contact{contacts.length === 1 ? '' : 's'}</Typography>
             <Typography variant="caption" color="text.secondary">Recipients are configured independently for each client.</Typography>
@@ -172,7 +187,7 @@ export default function ClientContactsDialog({ client, open, onClose }) {
             {contacts.map((contact) => {
               const labels = selectedLabels(contact);
               return (
-                <Paper key={contact.id} variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: 2, bgcolor: '#fff', borderColor: '#E4E7EC' }}>
+                <Paper key={contact.id} variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 1.5, bgcolor: '#fff', borderColor: '#E4E7EC', boxShadow: '0 1px 2px rgba(16,24,40,0.04)' }}>
                   <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1.5}>
                     <Box sx={{ minWidth: 0, flex: 1 }}>
                       <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
@@ -201,11 +216,11 @@ export default function ClientContactsDialog({ client, open, onClose }) {
           </Stack>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2 }}>
+      <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.5, borderTop: '1px solid #EAECF0', bgcolor: '#FFFFFF' }}>
         <Button onClick={onClose} sx={{ textTransform: 'none' }}>Close</Button>
       </DialogActions>
 
-      <Dialog open={editorOpen} onClose={() => !saving && setEditorOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
+      <Dialog open={editorOpen} onClose={() => !saving && setEditorOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 2, overflow: 'hidden' } }}>
         <DialogTitle sx={{ pb: 1 }}>
           <Typography variant="h6" fontWeight={750}>{editingId ? 'Edit contact' : 'Add contact'}</Typography>
           <Typography variant="body2" color="text.secondary">Contact details and notification preferences</Typography>
@@ -226,7 +241,7 @@ export default function ClientContactsDialog({ client, open, onClose }) {
             </Box>
             <Stack spacing={1.5}>
               {notificationGroups.map((group) => (
-                <Paper key={group.title} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: '#E4E7EC' }}>
+                <Paper key={group.title} variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 1.5, borderColor: '#E4E7EC', bgcolor: '#FFFFFF' }}>
                   <Typography fontWeight={750} color="#344054">{group.title}</Typography>
                   <Typography variant="caption" color="text.secondary">{group.description}</Typography>
                   <Stack spacing={1.25} sx={{ mt: 1.5 }}>
@@ -234,16 +249,16 @@ export default function ClientContactsDialog({ client, open, onClose }) {
                       <Box key={item.label} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) 190px' }, alignItems: 'center', gap: 1, py: 0.5 }}>
                         <Typography variant="body2" fontWeight={600} color="#475467">{item.label}</Typography>
                         <Stack direction="row" spacing={1} justifyContent={{ xs: 'flex-start', sm: 'flex-end' }}>
-                          <FormControlLabel
+                          {item.email && <FormControlLabel
                             sx={{ mr: 0, minWidth: 82 }}
                             control={<Checkbox size="small" checked={Boolean(form[item.email])} disabled={!form.email.trim()} onChange={e => setForm({ ...form, [item.email]: e.target.checked })} />}
                             label={<Typography variant="body2">Email</Typography>}
-                          />
-                          <FormControlLabel
+                          />}
+                          {item.sms && <FormControlLabel
                             sx={{ mr: 0, minWidth: 72 }}
                             control={<Checkbox size="small" checked={Boolean(form[item.sms])} disabled={!form.phone.trim()} onChange={e => setForm({ ...form, [item.sms]: e.target.checked })} />}
                             label={<Typography variant="body2">SMS</Typography>}
-                          />
+                          />}
                         </Stack>
                       </Box>
                     ))}
