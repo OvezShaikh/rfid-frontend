@@ -12,9 +12,13 @@ import { toastSuccess, toastError } from '../utils/alerts';
 
 const blankTemplate = { event_key: '', name: '', body_text: '' };
 const sampleValues = {
-  dc_number: 'DC-2026-001', vehicle_no: 'MH-12-AB-1234', driver_name: 'Driver Name',
-  driver_mob: '+91 9876543210', from_location: 'SUPA-HUB', to_location: 'MINDA-PLT',
-  acknowledged_by: 'Destination Admin'
+  dc_number: 'DC-2026-001',
+  from_location: 'SUPA-HUB',
+  to_location: 'MINDA-PLT',
+  acknowledged_by: 'Destination Admin',
+  set_ids: 'FLC-M-1024, FLC-S-2048',
+  component_count: '20',
+  component_summary: 'Inserts: 8, Pallets: 4, Sleeves: 4, Lids: 4'
 };
 const renderPreview = (text) => String(text || '').replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key) => sampleValues[key] ?? `[${key}]`);
 const withBrand = (text) => /unostar/i.test(text) ? text : `${text.trim()}\n\n— Unostar Value Chain`;
@@ -192,14 +196,14 @@ export default function SmsNotifications() {
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>SMS is plain text, so an image logo cannot be embedded in a standard SMS. Automated messages append the Unostar Value Chain signature. The UnoTrace panel uses the Unostar communications branding.</Typography>
           <Paper variant="outlined" sx={{ mt: 2, p: 2, borderRadius: 2, bgcolor: 'action.hover' }}>
             <Typography variant="caption" color="text.secondary">EXAMPLE MESSAGE FORMAT</Typography>
-            <Typography sx={{ whiteSpace: 'pre-wrap', mt: 1 }}>Your delivery challan DC-2026-001 has been created for vehicle MH-12-AB-1234. Please proceed to MINDA-PLT.{"\n\n"}— Unostar Value Chain</Typography>
+            <Typography sx={{ whiteSpace: 'pre-wrap', mt: 1 }}>UnoTrace update: DC DC-2026-001 dispatched from SUPA-HUB to MINDA-PLT.{"\n"}Sets: FLC-M-1024{"\n"}Scanned components (10): Inserts: 4, Pallets: 2, Sleeves: 2, Lids: 2{"\n\n"}— Unostar Value Chain</Typography>
           </Paper>
         </CardContent></Card>
       </Box>}
 
       {tab === 1 && <Card variant="outlined" sx={{ borderRadius: 3 }}><CardContent>
         <Typography variant="h6" fontWeight={800}>Automatic event notifications</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>The system looks up the active SMS template when each event completes. Messages are addressed to the driver mobile saved on that delivery challan.</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>The system looks up the active SMS template after a supported event completes. Automated SMS goes only to active customer contacts who have enabled the matching SMS preference; driver and vehicle details are not included.</Typography>
         <Stack divider={<Divider />} spacing={0}>
           {events.map((event) => {
             const t = templateByEvent.get(event.key);
