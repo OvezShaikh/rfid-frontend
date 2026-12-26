@@ -161,7 +161,7 @@ export default function ClientContactsDialog({ client, open, onClose }) {
           <Close />
         </IconButton>
       </DialogTitle>
-      <DialogContent dividers sx={{ bgcolor: '#F5F7FA', px: { xs: 1.5, sm: 3 }, py: { xs: 2, sm: 2.5 } }}>
+      <DialogContent dividers sx={{ bgcolor: '#F5F7FA', px: { xs: 1.5, sm: 3 }, py: { xs: 2, sm: 2.5 }, overflowX: 'hidden', minWidth: 0 }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} spacing={1.5} sx={{ mb: 2, p: { xs: 1.5, sm: 2 }, bgcolor: '#FFFFFF', border: '1px solid #E4E7EC', borderRadius: 1.5 }}>
           <Box>
@@ -187,9 +187,9 @@ export default function ClientContactsDialog({ client, open, onClose }) {
             {contacts.map((contact) => {
               const labels = selectedLabels(contact);
               return (
-                <Paper key={contact.id} variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 1.5, bgcolor: '#fff', borderColor: '#E4E7EC', boxShadow: '0 1px 2px rgba(16,24,40,0.04)' }}>
-                  <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1.5}>
-                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Paper key={contact.id} variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, minWidth: 0, width: '100%', boxSizing: 'border-box', borderRadius: 1.5, bgcolor: '#fff', borderColor: '#E4E7EC', boxShadow: '0 1px 2px rgba(16,24,40,0.04)' }}>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'flex-start' }} spacing={1.5} sx={{ minWidth: 0, width: '100%' }}>
+                    <Box sx={{ minWidth: 0, flex: 1, width: '100%' }}>
                       <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                         <Typography fontWeight={750} color="#101828">{contact.contact_name}</Typography>
                         <Chip size="small" label={contact.is_active ? 'Active' : 'Inactive'} color={contact.is_active ? 'success' : 'default'} variant="outlined" />
@@ -201,11 +201,46 @@ export default function ClientContactsDialog({ client, open, onClose }) {
                       </Stack>
                       <Divider sx={{ my: 1.5 }} />
                       <Typography variant="caption" fontWeight={700} color="#475467">NOTIFICATION SUBSCRIPTIONS</Typography>
-                      <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 0.75 }}>
-                        {labels.length ? labels.map((label) => <Chip key={label} size="small" label={label} sx={{ bgcolor: '#F2F4F7', color: '#344054', borderRadius: 1 }} />) : <Typography variant="caption" color="text.secondary">No subscriptions enabled</Typography>}
-                      </Stack>
+                      <Box
+                        sx={{
+                          mt: 1,
+                          width: '100%',
+                          minWidth: 0,
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))',
+                          gap: 0.75,
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {labels.length ? labels.map((label) => (
+                          <Chip
+                            key={label}
+                            size="small"
+                            label={label}
+                            sx={{
+                              width: '100%',
+                              maxWidth: '100%',
+                              minWidth: 0,
+                              height: 'auto',
+                              minHeight: 30,
+                              justifyContent: 'flex-start',
+                              bgcolor: '#F2F4F7',
+                              color: '#344054',
+                              borderRadius: 1,
+                              '& .MuiChip-label': {
+                                display: 'block',
+                                whiteSpace: 'normal',
+                                overflowWrap: 'anywhere',
+                                textAlign: 'left',
+                                px: 1,
+                                py: 0.5,
+                              },
+                            }}
+                          />
+                        )) : <Typography variant="caption" color="text.secondary">No subscriptions enabled</Typography>}
+                      </Box>
                     </Box>
-                    <Stack direction="row" spacing={0.5} justifyContent="flex-end" alignItems="flex-start">
+                    <Stack direction="row" spacing={0.5} justifyContent="flex-end" alignItems="center" sx={{ flexShrink: 0, alignSelf: { xs: 'flex-end', sm: 'flex-start' } }}>
                       <Button size="small" startIcon={<EditOutlined />} onClick={() => startEdit(contact)} sx={{ textTransform: 'none' }}>Edit</Button>
                       <IconButton size="small" color="error" onClick={() => remove(contact)} aria-label={`Delete ${contact.contact_name}`}><DeleteOutlined fontSize="small" /></IconButton>
                     </Stack>
