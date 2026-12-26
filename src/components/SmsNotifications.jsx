@@ -21,7 +21,12 @@ const sampleValues = {
   component_summary: 'Inserts: 8, Pallets: 4, Sleeves: 4, Lids: 4'
 };
 const renderPreview = (text) => String(text || '').replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key) => sampleValues[key] ?? `[${key}]`);
-const withBrand = (text) => /unostar/i.test(text) ? text : `${text.trim()}\n\n— Unostar Value Chain`;
+const withBrand = (text) => {
+  const value = String(text || '').trim();
+  // Use ASCII punctuation in SMS to avoid legacy MySQL/client charset conversion to question marks.
+  const normalized = value.replace(/\?{1,}\s*(?=Unostar Value Chain)/gi, '- ');
+  return /unostar/i.test(normalized) ? normalized : `${normalized}\n\n- Unostar Value Chain`;
+};
 const normalizeIndianPhone = (input) => {
   const value = String(input || '').trim().replace(/[\s()-]/g, '');
   const local = value.startsWith('+91') ? value.slice(3) : value.startsWith('91') && value.length === 12 ? value.slice(2) : value;
@@ -196,7 +201,7 @@ export default function SmsNotifications() {
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>SMS is plain text, so an image logo cannot be embedded in a standard SMS. Automated messages append the Unostar Value Chain signature. The UnoTrace panel uses the Unostar communications branding.</Typography>
           <Paper variant="outlined" sx={{ mt: 2, p: 2, borderRadius: 2, bgcolor: 'action.hover' }}>
             <Typography variant="caption" color="text.secondary">EXAMPLE MESSAGE FORMAT</Typography>
-            <Typography sx={{ whiteSpace: 'pre-wrap', mt: 1 }}>UnoTrace update: DC DC-2026-001 dispatched from SUPA-HUB to MINDA-PLT.{"\n"}Sets: FLC-M-1024{"\n"}Scanned components (10): Inserts: 4, Pallets: 2, Sleeves: 2, Lids: 2{"\n\n"}— Unostar Value Chain</Typography>
+            <Typography sx={{ whiteSpace: 'pre-wrap', mt: 1 }}>UnoTrace update: DC DC-2026-001 dispatched from SUPA-HUB to MINDA-PLT.{"\n"}Sets: FLC-M-1024{"\n"}Scanned components (10): Inserts: 4, Pallets: 2, Sleeves: 2, Lids: 2{"\n\n"}- Unostar Value Chain</Typography>
           </Paper>
         </CardContent></Card>
       </Box>}
