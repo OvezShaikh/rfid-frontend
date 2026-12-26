@@ -28,7 +28,7 @@ const withBrand = (text) => {
     .replace(/(?:\?{1,}|[-—])?\s*Unostar Value Chain\s*$/i, '')
     .replace(/(?:\?{1,}|[-—])?\s*UnoTrace\s*$/i, '')
     .trim();
-  return `${normalized}${normalized ? '\\n\\n' : ''}UnoTrace`;
+  return `${normalized}${normalized ? '\n\n' : ''}UnoTrace`;
 };
 const normalizeIndianPhone = (input) => {
   const value = String(input || '').trim().replace(/[\s()-]/g, '');
