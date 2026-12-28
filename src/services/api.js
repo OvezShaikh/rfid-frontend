@@ -74,8 +74,14 @@ export const getDevices = () => api.get('/devices');
 export const getDeviceById = (id) => api.get(`/devices/${id}`);
 export const createDevice = (data) => api.post('/devices', data);
 export const getClients = () => api.get('/clients');
+export const getClientRecipientDirectory = () => api.get('/clients/recipient-directory');
 export const createClient = (data) => api.post('/clients', data);
+export const updateClient = (id, data) => api.put(`/clients/${id}`, data);
 export const deleteClient = (id) => api.delete(`/clients/${id}`);
+export const getClientContacts = (id) => api.get(`/clients/${id}/contacts`);
+export const createClientContact = (id, data) => api.post(`/clients/${id}/contacts`, data);
+export const updateClientContact = (id, contactId, data) => api.put(`/clients/${id}/contacts/${contactId}`, data);
+export const deleteClientContact = (id, contactId) => api.delete(`/clients/${id}/contacts/${contactId}`);
 
 export const getEmailSettings = () => api.get('/email-settings');
 export const saveEmailSettings = (data) => api.post('/email-settings', data);
@@ -93,8 +99,22 @@ export const testTrigger = (data) => api.post('/email-trigger/test', data);
 export const retryEmail = (id) => api.post(`/email-log/${id}/retry`);
 export const bulkCreateAssets = (assets) => api.post('/assets/bulk', { assets });
 
+
+export const getSmsSettings = () => api.get('/sms/settings');
+export const getSmsModemStatus = () => api.get('/sms/modem/status');
+export const saveSmsSettings = (data) => api.put('/sms/settings', data);
+export const getSmsTemplates = () => api.get('/sms/templates');
+export const createSmsTemplate = (data) => api.post('/sms/templates', data);
+export const updateSmsTemplate = (id, data) => api.put(`/sms/templates/${id}`, data);
+export const deleteSmsTemplate = (id) => api.delete(`/sms/templates/${id}`);
+export const sendSmsMessage = (data) => api.post('/sms/send', data);
+export const getSmsLogs = (params) => api.get('/sms/logs', { params });
+
 export const sendComposedEmail = (data) => api.post('/email-compose/send', data);
 export const getDailyStockEmailSchedule = () => api.get('/email-stock/schedule');
 export const saveDailyStockEmailSchedule = (data) => api.put('/email-stock/schedule', data);
 export const sendDailyStockEmailNow = () => api.post('/email-stock/send-now');
 export const downloadLocationStockWorkbook = (locationId) => api.get('/email-stock/workbook/' + encodeURIComponent(locationId), { responseType: 'blob' });
+
+export const getSmsEvents = () => api.get('/sms/events');
+export const getUnifiedDeliveryLog = (params) => api.get('/sms/delivery-log', { params });
