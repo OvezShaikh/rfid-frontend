@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Checkbox, Chip, CircularProgress, Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material';
-import { AttachFile, Download, FileUpload, FormatBold, FormatItalic, FormatUnderlined, Send, Schedule, TableView } from '@mui/icons-material';
+import { AttachFile, Download, FileUpload, FormatBold, FormatItalic, FormatUnderlined, Send, Schedule, TableView, InfoOutlined } from '@mui/icons-material';
 import { getDailyStockEmailSchedule, saveDailyStockEmailSchedule, sendComposedEmail, sendDailyStockEmailNow, getLocations, downloadLocationStockWorkbook, getClientRecipientDirectory } from '../services/api';
 
 const ACCEPTED = '.pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg,.txt';
@@ -329,6 +329,10 @@ export default function MailComposerStock() {
               </Stack>}
             <Divider />
             <Stack direction="row" justifyContent="flex-end"><Button variant="contained" startIcon={sending ? <CircularProgress size={16} color="inherit" /> : <Send />} onClick={send} disabled={sending}>{sending ? 'Sending…' : 'Send email'}</Button></Stack>
+            <Stack direction="row" alignItems="center" spacing={0.75} sx={{ pt: 0.5 }}>
+              <InfoOutlined fontSize="small" color="disabled" />
+              <Typography variant="caption" color="text.secondary">This is a system-generated email by UnoTrace</Typography>
+            </Stack>
           </Stack>
         </CardContent>
       </Card>
