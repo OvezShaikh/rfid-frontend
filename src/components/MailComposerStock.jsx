@@ -37,6 +37,8 @@ function getDownloadFilename(response, fallback) {
 
 export default function MailComposerStock() {
   const editorRef = useRef(null);
+  const subjectEditedRef = useRef(false);
+  const bodyEditedRef = useRef(false);
   const fileInputRef = useRef(null);
   const replaceInputRef = useRef(null);
   const [to, setTo] = useState('');
@@ -46,6 +48,7 @@ export default function MailComposerStock() {
   const [showBcc, setShowBcc] = useState(false);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
+  const [templateRefresh, setTemplateRefresh] = useState(0);
   const [attachments, setAttachments] = useState([]);
   const [stockAttachment, setStockAttachment] = useState(null);
   const [locations, setLocations] = useState([]);
@@ -57,6 +60,27 @@ export default function MailComposerStock() {
   const [runningStock, setRunningStock] = useState(false);
   const [schedule, setSchedule] = useState({ enabled: false, time: '00:00', timezone: 'Asia/Kolkata' });
   const [status, setStatus] = useState(null);
+
+  useEffect(() => {
+    if (!selectedLocation || !locations.length) return;
+    const location = locations.find(item => String(item.id) === String(selectedLocation));
+    if (!location) return;
+    const reportDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' }).format(new Date()).replace(/ /g, '-');
+    if (!subjectEditedRef.current) {
+      setSubject('Daily Inventory & Stock Position Report | ' + location.location_name + ' | ' + reportDate);
+    }
+    if (!bodyEditedRef.current && editorRef.current) {
+      const message = '<p>Dear Team,</p>' +
+        '<p>Please find attached the Daily Inventory &amp; Stock Position Report for <strong>' +
+        String(location.location_name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') +
+        '</strong> as of <strong>' + reportDate + '</strong>.</p>' +
+        '<p>The attached Excel workbook contains the location-specific stock details for your review.</p>' +
+        '<p>Kindly review the report and update or communicate any discrepancies, if applicable.</p>' +
+        '<p>Regards,<br/><strong>Unostar Value Chain Pvt. Ltd.</strong></p>';
+      editorRef.current.innerHTML = message;
+      setBody(editorRef.current.innerText || '');
+    }
+  }, [selectedLocation, locations, templateRefresh]);
 
   useEffect(() => {
     getDailyStockEmailSchedule().then(({ data }) => setSchedule(data))
@@ -144,8 +168,10 @@ export default function MailComposerStock() {
       const allAttachments = [...attachments, ...(stockAttachment ? [stockAttachment] : [])];
       await sendComposedEmail({ to, cc, bcc, subject, body: bodyText, bodyHtml, attachments: allAttachments.map(({ name, contentType, contentBase64 }) => ({ name, contentType, contentBase64 })) });
       setStatus({ type: 'success', message: 'Email sent successfully. The delivery has been added to the email log.' });
-      setTo(''); setCc(''); setBcc(''); setSubject(''); setBody(''); setAttachments([]); setStockAttachment(null);
-      if (editorRef.current) editorRef.current.innerHTML = '';
+      setTo(''); setCc(''); setBcc(''); setAttachments([]); setStockAttachment(null);
+      subjectEditedRef.current = false;
+      bodyEditedRef.current = false;
+      setTemplateRefresh(value => value + 1);
     } catch (error) { setStatus({ type: 'error', message: error.response?.data?.error || 'Email could not be sent. Check the delivery log.' }); }
     finally { setSending(false); }
   };
@@ -187,14 +213,14 @@ export default function MailComposerStock() {
             </Stack>
             {showCc && <TextField label="CC" placeholder="name@company.com" value={cc} onChange={e => setCc(e.target.value)} fullWidth size="small" />}
             {showBcc && <TextField label="BCC" placeholder="name@company.com" value={bcc} onChange={e => setBcc(e.target.value)} fullWidth size="small" />}
-            <TextField label="Subject" value={subject} onChange={e => setSubject(e.target.value)} fullWidth size="small" />
+            <TextField label="Subject" value={subject} onChange={e => { subjectEditedRef.current = true; setSubject(e.target.value); }} fullWidth size="small" />
             <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
               <Stack direction="row" spacing={0.5} sx={{ p: 0.75, bgcolor: 'action.hover' }}>
                 <Tooltip title="Bold"><IconButton size="small" onClick={() => format('bold')}><FormatBold fontSize="small" /></IconButton></Tooltip>
                 <Tooltip title="Italic"><IconButton size="small" onClick={() => format('italic')}><FormatItalic fontSize="small" /></IconButton></Tooltip>
                 <Tooltip title="Underline"><IconButton size="small" onClick={() => format('underline')}><FormatUnderlined fontSize="small" /></IconButton></Tooltip>
               </Stack>
-              <Box ref={editorRef} contentEditable suppressContentEditableWarning onInput={event => setBody(event.currentTarget.innerText)}
+              <Box ref={editorRef} contentEditable suppressContentEditableWarning onInput={event => { bodyEditedRef.current = true; setBody(event.currentTarget.innerText); }}
                 sx={{ minHeight: 220, p: 2, outline: 0, fontSize: 14, lineHeight: 1.7, '&:empty:before': { content: '"Write your email..."', color: 'text.disabled', pointerEvents: 'none' } }} />
             </Box>
 
