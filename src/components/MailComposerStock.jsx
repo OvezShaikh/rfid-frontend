@@ -63,6 +63,7 @@ export default function MailComposerStock() {
   const [clientDirectory, setClientDirectory] = useState([]);
   const [selectedRecipientClient, setSelectedRecipientClient] = useState('');
   const [selectedContactIds, setSelectedContactIds] = useState([]);
+  const [selectedCcContactIds, setSelectedCcContactIds] = useState([]);
   const [loadingRecipientDirectory, setLoadingRecipientDirectory] = useState(true);
   const [recipientDirectoryError, setRecipientDirectoryError] = useState('');
 
@@ -114,6 +115,16 @@ export default function MailComposerStock() {
     const merged = [...new Map([...existingEmails, ...selectedEmails].map((email) => [email.toLowerCase(), email])).values()];
     setTo(merged.join(', '));
     setSelectedContactIds([]);
+  };
+  const addSelectedClientEmailsToCc = () => {
+    const selectedEmails = selectedClientContacts
+      .filter((contact) => selectedCcContactIds.includes(String(contact.id)))
+      .map((contact) => String(contact.email || '').trim().toLowerCase())
+      .filter((email) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email));
+    const existingEmails = String(cc || '').split(/[;,\\n]/).map((email) => email.trim()).filter(Boolean);
+    const merged = [...new Map([...existingEmails, ...selectedEmails].map((email) => [email.toLowerCase(), email])).values()];
+    setCc(merged.join(', '));
+    setSelectedCcContactIds([]);
   };
 
   const totalAttachmentBytes = attachments.reduce((sum, file) => sum + file.size, 0) + (stockAttachment?.size || 0);
@@ -276,7 +287,51 @@ export default function MailComposerStock() {
               {!showCc && <Button size="small" onClick={() => setShowCc(true)}>Add CC</Button>}
               {!showBcc && <Button size="small" onClick={() => setShowBcc(true)}>Add BCC</Button>}
             </Stack>
-            {showCc && <TextField label="CC" placeholder="name@company.com" value={cc} onChange={e => setCc(e.target.value)} fullWidth size="small" />}
+            {showCc && <>
+              <TextField label="CC" placeholder="name@company.com" value={cc} onChange={e => setCc(e.target.value)} fullWidth size="small" />
+              <Card variant="outlined" sx={{ borderRadius: 2, bgcolor: 'action.hover' }}>
+                <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+                  <Stack spacing={1.25}>
+                    <Box>
+                      <Typography fontWeight={700}>Add CC recipients from a client</Typography>
+                      <Typography variant="caption" color="text.secondary">Choose active contacts from the selected client. Their email addresses will be added to CC; manual CC entry remains available.</Typography>
+                    </Box>
+                    {recipientDirectoryError && <Alert severity="info">{recipientDirectoryError}</Alert>}
+                    <TextField select size="small" fullWidth label="Client" value={selectedRecipientClient}
+                      onChange={(event) => { setSelectedRecipientClient(event.target.value); setSelectedCcContactIds([]); }}
+                      disabled={loadingRecipientDirectory || !clientDirectory.length}>
+                      {clientDirectory.map((client) => <MenuItem key={client.id} value={String(client.id)}>{client.name}</MenuItem>)}
+                    </TextField>
+                    {loadingRecipientDirectory ? <Typography variant="caption" color="text.secondary">Loading client contacts…</Typography>
+                      : selectedRecipientClient && selectedClientContacts.length === 0
+                        ? <Typography variant="caption" color="text.secondary">This client has no active contacts.</Typography>
+                        : <>
+                          {selectedClientContacts.some((contact) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(contact.email || '').trim())) && (
+                            <FormControlLabel sx={{ mx: 0 }} control={<Checkbox size="small"
+                              checked={selectedClientContacts.filter((contact) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(contact.email || '').trim())).every((contact) => selectedCcContactIds.includes(String(contact.id)))}
+                              onChange={(event) => setSelectedCcContactIds(event.target.checked
+                                ? selectedClientContacts.filter((contact) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(contact.email || '').trim())).map((contact) => String(contact.id))
+                                : [])} />} label={<Typography variant="body2" fontWeight={700}>Select all contacts with email</Typography>} />
+                          )}
+                          {selectedClientContacts.map((contact) => {
+                            const email = String(contact.email || '').trim();
+                            const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+                            return <FormControlLabel key={contact.id} sx={{ mx: 0, alignItems: 'flex-start' }}
+                              control={<Checkbox size="small" checked={selectedCcContactIds.includes(String(contact.id))} disabled={!validEmail}
+                                onChange={(event) => setSelectedCcContactIds((current) => event.target.checked
+                                  ? [...current, String(contact.id)]
+                                  : current.filter((id) => id !== String(contact.id)))} />}
+                              label={<Box sx={{ pt: 0.5 }}><Typography variant="body2" fontWeight={600}>{contact.contact_name}</Typography>
+                                <Typography variant="caption" color="text.secondary">{validEmail ? email : 'No valid email address'}{contact.role ? ' · ' + contact.role : ''}</Typography></Box>} />;
+                          })}
+                        </>}
+                    <Stack direction="row" justifyContent="flex-end">
+                      <Button size="small" variant="outlined" onClick={addSelectedClientEmailsToCc} disabled={!selectedCcContactIds.length}>Add selected to CC</Button>
+                    </Stack>
+                  </Stack>
+                </CardContent>
+              </Card>
+            </>}
             {showBcc && <TextField label="BCC" placeholder="name@company.com" value={bcc} onChange={e => setBcc(e.target.value)} fullWidth size="small" />}
             <TextField label="Subject" value={subject} onChange={e => { subjectEditedRef.current = true; setSubject(e.target.value); }} fullWidth size="small" />
             <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
