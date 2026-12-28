@@ -120,8 +120,8 @@ export default function MailComposerStock() {
     const selectedEmails = selectedClientContacts
       .filter((contact) => selectedCcContactIds.includes(String(contact.id)))
       .map((contact) => String(contact.email || '').trim().toLowerCase())
-      .filter((email) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email));
-    const existingEmails = String(cc || '').split(/[;,\\n]/).map((email) => email.trim()).filter(Boolean);
+      .filter((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+    const existingEmails = String(cc || '').split(/[;,\n]/).map((email) => email.trim()).filter(Boolean);
     const merged = [...new Map([...existingEmails, ...selectedEmails].map((email) => [email.toLowerCase(), email])).values()];
     setCc(merged.join(', '));
     setSelectedCcContactIds([]);
