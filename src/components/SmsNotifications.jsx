@@ -226,7 +226,7 @@ export default function SmsNotifications() {
             </Box>;
           })}
         </Stack>
-        <Alert severity="info" sx={{ mt: 2 }}>Currently integrated events: DC created and DC acknowledged. Stock scan dispatch/receipt events are not enabled yet; they need separate verified hooks in their transaction flows.</Alert>
+        <Alert severity="info" sx={{ mt: 2 }}>Automated events are triggered by DC creation/acknowledgement and handheld component dispatch, receipt and return workflows. A notification is sent only when its template is active and an eligible contact has opted in. Sending remains unavailable until the GSM modem is connected, the SIM is ready and network registration succeeds.</Alert>
       </CardContent></Card>}
 
       {tab === 2 && <Stack spacing={2}>
@@ -262,6 +262,7 @@ export default function SmsNotifications() {
         <Typography variant="h6" fontWeight={800}>Compose SMS</Typography>
         <Stack spacing={2} sx={{ mt: 2 }}>
           <Alert severity="warning">This action sends a real SMS through the configured SIM and may incur operator charges. Confirm the recipient before sending.</Alert>
+          {!(modemStatus.connected && modemStatus.registered && modemStatus.simReady) && <Alert severity="info">Sending is locked. Connect and configure the GSM dongle, then verify that the SIM is ready and the modem is registered on the network.</Alert>}
           <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover' }}>
             <Stack spacing={1.25}>
               <Box>
