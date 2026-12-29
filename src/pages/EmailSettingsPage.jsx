@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Box, Typography, Tabs, Tab, Paper, Stack } from '@mui/material';
-import { MarkEmailRead, Groups, Description, Send, Sms, History } from '@mui/icons-material';
+import { MarkEmailRead, Groups, Description, Send, Schedule, Sms, History } from '@mui/icons-material';
 import EmailSettings from '../components/EmailSettings';
 import EmailGroups from '../components/EmailGroups';
 import EmailTemplates from '../components/EmailTemplates';
 import CommonDeliveryLog from '../components/CommonDeliveryLog';
 import MailComposerStock from '../components/MailComposerStock';
+import EmailAutomation from '../components/EmailAutomation';
 import SmsNotifications from '../components/SmsNotifications';
 
 const tabs = [
@@ -13,6 +14,7 @@ const tabs = [
   { label: 'Groups by Location', icon: <Groups fontSize="small" /> },
   { label: 'Email Templates', icon: <Description fontSize="small" /> },
   { label: 'Compose & Stock', icon: <Send fontSize="small" /> },
+  { label: 'Email Automation', icon: <Schedule fontSize="small" /> },
   { label: 'SMS Center', icon: <Sms fontSize="small" /> },
   { label: 'Delivery Log', icon: <History fontSize="small" /> }
 ];
@@ -50,8 +52,9 @@ export default function EmailSettingsPage() {
         {tab === 1 && <EmailGroups />}
         {tab === 2 && <EmailTemplates />}
         {tab === 3 && <MailComposerStock />}
-        {tab === 4 && <SmsNotifications />}
-        {tab === 5 && <CommonDeliveryLog />}
+        {tab === 4 && <EmailAutomation />}
+        {tab === 5 && <SmsNotifications />}
+        {tab === 6 && <CommonDeliveryLog />}
       </Box>
     </Box>
   );
