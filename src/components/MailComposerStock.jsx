@@ -57,6 +57,9 @@ export default function MailComposerStock() {
   const [generatingWorkbook, setGeneratingWorkbook] = useState(false);
   const [sending, setSending] = useState(false);
   const [savingSchedule, setSavingSchedule] = useState(false);
+  const [schedule, setSchedule] = useState({ enabled: false });
+  const [loadingSchedule, setLoadingSchedule] = useState(true);
+  const [runningStock, setRunningStock] = useState(false);
   const [status, setStatus] = useState(null);
   const [clientDirectory, setClientDirectory] = useState([]);
   const [selectedRecipientClient, setSelectedRecipientClient] = useState('');
@@ -87,16 +90,18 @@ export default function MailComposerStock() {
   }, [selectedLocation, locations, templateRefresh]);
 
   useEffect(() => {
-    getDailyStockEmailSchedule().then(({ data }) => setSchedule(data))
-      .catch(() => setStatus({ type: 'error', message: 'Could not load daily stock email settings.' }));
-    Promise.all(REPORT_SCHEDULES.map(async item => {
-      const { data } = await getScheduledReportEmailSchedule(item.key);
-      return [item.key, data.enabled === true];
-      getLocations().then(({ data }) => {
-      const rows = Array.isArray(data) ? data : [];
-      setLocations(rows);
-      if (rows.length) setSelectedLocation(String(rows[0].id));
-    }).catch(() => setStatus({ type: 'error', message: 'Could not load locations. Refresh the page and try again.' }))
+    getDailyStockEmailSchedule()
+      .then(({ data }) => setSchedule(data))
+      .catch(() => setStatus({ type: 'error', message: 'Could not load daily stock email settings.' }))
+      .finally(() => setLoadingSchedule(false));
+
+    getLocations()
+      .then(({ data }) => {
+        const rows = Array.isArray(data) ? data : [];
+        setLocations(rows);
+        if (rows.length) setSelectedLocation(String(rows[0].id));
+      })
+      .catch(() => setStatus({ type: 'error', message: 'Could not load locations. Refresh the page and try again.' }))
       .finally(() => setLoadingLocations(false));
 
     getClientRecipientDirectory()
@@ -401,7 +406,7 @@ export default function MailComposerStock() {
               <Typography variant="body2" sx={{ mt: 1, fontWeight: 600 }}>Every day at 12:00 AM · Asia/Kolkata</Typography>
               <Typography variant="caption" color="text.secondary">Changes apply to the next scheduled run; no email is sent immediately.</Typography>
             </Box>
-            <FormControlLabel control={<Switch checked={schedule.enabled} onChange={toggleSchedule} disabled={savingSchedule} />} label={schedule.enabled ? 'Enabled' : 'Paused'} />
+            <FormControlLabel control={<Switch checked={schedule.enabled === true} onChange={toggleSchedule} disabled={loadingSchedule || savingSchedule} />} label={loadingSchedule ? 'Loading…' : schedule.enabled ? 'Enabled' : 'Paused'} />
           </Stack>
           <Divider sx={{ my: 2 }} />
           <Button variant="outlined" color="primary" onClick={sendStockNow} disabled={runningStock} startIcon={runningStock ? <CircularProgress size={16} /> : <Send />}>{runningStock ? 'Generating and sending…' : 'Send stock report now'}</Button>
