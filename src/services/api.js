@@ -120,3 +120,6 @@ export const downloadLocationStockWorkbook = (locationId) => api.get('/email-sto
 
 export const getSmsEvents = () => api.get('/sms/events');
 export const getUnifiedDeliveryLog = (params) => api.get('/sms/delivery-log', { params });
+
+export const getScheduledReportEmailSchedule = (scheduleKey) => api.get('/email-report-schedules/' + encodeURIComponent(scheduleKey));
+export const saveScheduledReportEmailSchedule = (scheduleKey, data) => api.put('/email-report-schedules/' + encodeURIComponent(scheduleKey), data);
