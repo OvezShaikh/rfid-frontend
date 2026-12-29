@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Checkbox, Chip, CircularProgress, Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material';
 import { AttachFile, Download, FileUpload, FormatBold, FormatItalic, FormatUnderlined, Send, Schedule, TableView, InfoOutlined } from '@mui/icons-material';
-import { getDailyStockEmailSchedule, saveDailyStockEmailSchedule, sendComposedEmail, sendDailyStockEmailNow, getLocations, downloadLocationStockWorkbook, getClientRecipientDirectory } from '../services/api';
+import { getDailyStockEmailSchedule, saveDailyStockEmailSchedule, getDailyMisEmailSchedule, saveDailyMisEmailSchedule, sendComposedEmail, sendDailyStockEmailNow, getLocations, downloadLocationStockWorkbook, getClientRecipientDirectory } from '../services/api';
 
 const ACCEPTED = '.pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg,.txt';
 const MAX_FILE = 5 * 1024 * 1024;
@@ -57,6 +57,8 @@ export default function MailComposerStock() {
   const [generatingWorkbook, setGeneratingWorkbook] = useState(false);
   const [sending, setSending] = useState(false);
   const [savingSchedule, setSavingSchedule] = useState(false);
+  const [misSchedule, setMisSchedule] = useState({ enabled: true, time: '00:00', timezone: 'Asia/Kolkata' });
+  const [savingMisSchedule, setSavingMisSchedule] = useState(false);
   const [runningStock, setRunningStock] = useState(false);
   const [schedule, setSchedule] = useState({ enabled: false, time: '00:00', timezone: 'Asia/Kolkata' });
   const [status, setStatus] = useState(null);
@@ -91,6 +93,8 @@ export default function MailComposerStock() {
   useEffect(() => {
     getDailyStockEmailSchedule().then(({ data }) => setSchedule(data))
       .catch(() => setStatus({ type: 'error', message: 'Could not load daily stock email settings.' }));
+    getDailyMisEmailSchedule().then(({ data }) => setMisSchedule(data))
+      .catch(() => setStatus({ type: 'error', message: 'Could not load daily MIS email settings.' }));
     getLocations().then(({ data }) => {
       const rows = Array.isArray(data) ? data : [];
       setLocations(rows);
@@ -219,6 +223,18 @@ export default function MailComposerStock() {
       setStatus({ type: 'success', message: enabled ? 'Daily stock emails enabled for midnight IST.' : 'Daily stock emails paused.' });
     } catch (error) { setStatus({ type: 'error', message: error.response?.data?.error || 'Could not update the schedule.' }); }
     finally { setSavingSchedule(false); }
+  };
+
+  const toggleMisSchedule = async event => {
+    const enabled = event.target.checked;
+    setSavingMisSchedule(true);
+    try {
+      const { data } = await saveDailyMisEmailSchedule({ enabled });
+      setMisSchedule(data);
+      setStatus({ type: 'success', message: enabled ? 'Daily MIS automation enabled for the next midnight IST run. No email was sent now.' : 'Daily MIS automation paused.' });
+    } catch (error) {
+      setStatus({ type: 'error', message: error.response?.data?.error || 'Could not update daily MIS automation.' });
+    } finally { setSavingMisSchedule(false); }
   };
 
   const sendStockNow = async () => {
@@ -398,13 +414,26 @@ export default function MailComposerStock() {
               <Stack direction="row" spacing={1} alignItems="center"><Schedule color="action" /><Typography variant="h6" fontWeight={700}>Daily stock email</Typography></Stack>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Sends a separate Excel stock report to each active location email group. Customer locations are not combined.</Typography>
               <Typography variant="body2" sx={{ mt: 1, fontWeight: 600 }}>Every day at 12:00 AM · Asia/Kolkata</Typography>
-              <Typography variant="caption" color="text.secondary">Automation is initially paused. Enable it after verifying recipients and the report.</Typography>
+              <Typography variant="caption" color="text.secondary">Changes apply to the next scheduled run; no email is sent immediately.</Typography>
             </Box>
             <FormControlLabel control={<Switch checked={schedule.enabled} onChange={toggleSchedule} disabled={savingSchedule} />} label={schedule.enabled ? 'Enabled' : 'Paused'} />
           </Stack>
           <Divider sx={{ my: 2 }} />
           <Button variant="outlined" color="primary" onClick={sendStockNow} disabled={runningStock} startIcon={runningStock ? <CircularProgress size={16} /> : <Send />}>{runningStock ? 'Generating and sending…' : 'Send stock report now'}</Button>
           <Typography variant="caption" display="block" color="text.secondary" sx={{ mt: 1 }}>This sends real emails to active customer groups. Check the location recipients first.</Typography>
+        </CardContent>
+      </Card>
+      <Card variant="outlined" sx={{ borderRadius: 3 }}>
+        <CardContent sx={{ p: { xs: 2, md: 3 } }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} gap={2}>
+            <Box sx={{ flex: 1 }}>
+              <Stack direction="row" spacing={1} alignItems="center"><Schedule color="action" /><Typography variant="h6" fontWeight={700}>Daily MIS email</Typography></Stack>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Controls the daily MIS report for the previous completed day. Independent of Daily stock email.</Typography>
+              <Typography variant="body2" sx={{ mt: 1, fontWeight: 600 }}>Every day at 12:00 AM · Asia/Kolkata</Typography>
+              <Typography variant="caption" color="text.secondary">Changes apply to the next scheduled run; no immediate email is sent.</Typography>
+            </Box>
+            <FormControlLabel control={<Switch checked={misSchedule.enabled} onChange={toggleMisSchedule} disabled={savingMisSchedule} />} label={misSchedule.enabled ? 'Enabled' : 'Paused'} />
+          </Stack>
         </CardContent>
       </Card>
       {status && <Alert severity={status.type} onClose={() => setStatus(null)}>{status.message}</Alert>}
