@@ -83,13 +83,13 @@ export default function EmailAutomation() {
           </Typography>
           <Stack divider={<Divider flexItem />}>
             {REPORT_SCHEDULES.map(item => (
-              <Stack key={item.key} direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} gap={0.5} sx={{ py: 1.25 }}>
-                <Box sx={{ minWidth: 0 }}>
+              <Stack key={item.key} direction="row" justifyContent="space-between" alignItems="center" gap={2} sx={{ py: 1.25, width: '100%' }}>
+                <Box sx={{ minWidth: 0, flex: '1 1 auto' }}>
                   <Typography variant="body2" fontWeight={700}>{item.label}</Typography>
                   <Typography variant="caption" color="text.secondary">{item.description} · Asia/Kolkata</Typography>
                 </Box>
                 <FormControlLabel
-                  sx={{ mr: 0 }}
+                  sx={{ mr: 0, ml: 'auto', flexShrink: 0 }}
                   control={<Switch checked={reportSchedules[item.key] === true} onChange={event => toggleReportSchedule(item.key, event.target.checked)} disabled={loadingReportSchedules || !!savingReportSchedule} />}
                   label={savingReportSchedule === item.key ? 'Saving…' : loadingReportSchedules ? 'Loading…' : reportSchedules[item.key] ? 'Enabled' : 'Paused'}
                 />
