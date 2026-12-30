@@ -133,14 +133,29 @@ export default function Devices() {
           sx={{
             width: { xs: '100%', sm: 260, md: 300 },
             bgcolor: '#FFFFFF',
-            '& .MuiOutlinedInput-root': { borderRadius: 1.5 }
+            '& .MuiOutlinedInput-root': {
+              minHeight: 44,
+              borderRadius: '999px',
+              bgcolor: '#FFFFFF',
+              px: 1.5,
+            },
+            '& .MuiOutlinedInput-notchedOutline': {
+              borderColor: 'rgba(23, 59, 92, 0.22)',
+            },
+            '&:hover .MuiOutlinedInput-notchedOutline': {
+              borderColor: 'rgba(23, 59, 92, 0.5)',
+            },
+            '& .Mui-focused .MuiOutlinedInput-notchedOutline': {
+              borderColor: '#FFFFFF',
+              borderWidth: 2,
+            },
           }}
         />
         <Button
           variant="contained"
           startIcon={<Add />}
           onClick={handleOpenModal}
-          sx={{ textTransform: 'none', fontWeight: 600, boxShadow: 'none', borderRadius: 1.5, px: 2.5, py: 1, whiteSpace: 'nowrap', bgcolor: '#FFFFFF', color: '#173B5C', '&:hover': { bgcolor: '#EAF2F8' } }}
+          sx={{ textTransform: 'none', fontWeight: 600, boxShadow: 'none', minHeight: 44, borderRadius: '999px', px: 2.5, py: 0, whiteSpace: 'nowrap', bgcolor: '#FFFFFF', color: '#173B5C', '&:hover': { bgcolor: '#EAF2F8' } }}
         >
           Register Device
         </Button>
