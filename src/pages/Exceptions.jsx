@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import PageHeader from '../components/PageHeader';
 import { 
   Box, Typography, Button, Chip, Snackbar, Alert, Avatar, Card 
 } from '@mui/material';
@@ -163,24 +164,7 @@ export default function Exceptions() {
   return (
     <Box sx={{ maxWidth: 1400, mx: 'auto', width: '100%' }}>
       
-      {/* ── CLEAN HEADER ── */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
-        <Box sx={{ 
-          width: 48, height: 48, borderRadius: 1, 
-          bgcolor: '#F4F3FF', color: '#5B5BD6', 
-          display: 'flex', alignItems: 'center', justifyContent: 'center' 
-        }}>
-          <ShieldOutlined sx={{ fontSize: 28 }} />
-        </Box>
-        <Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: '#101828', letterSpacing: -0.5 }}>
-            Exception Management
-          </Typography>
-          <Typography variant="body2" sx={{ color: '#667085', mt: 0.5 }}>
-            Review and resolve missing or incomplete sets caught by the RFID gates.
-          </Typography>
-        </Box>
-      </Box>
+      <PageHeader title="Exception Management" subtitle="Review and resolve missing or incomplete sets caught by the RFID gates." />
 
       {/* ── MODERN FLAT TABLE CONTAINER ── */}
       <Card sx={{ 
