@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import PageHeader from '../components/PageHeader';
 import { Box, Grid, Card, CardContent, Typography, Chip, Avatar, Button, CircularProgress, Divider, IconButton } from '@mui/material';
 import {
   Inventory2, ViewInAr, Warning, CheckCircle, ArrowForward, QrCodeScanner, MoreHoriz
@@ -163,20 +164,16 @@ export default function Overview() {
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
-        <Box>
-          <Typography variant="h3" sx={{ fontWeight: 700, color: '#101828', mb: 0.5 }}>Dashboard</Typography>
-          <Typography variant="body1" sx={{ color: '#667085' }}>Welcome back. Here is a live snapshot of your packaging pool.</Typography>
-        </Box>
+      <PageHeader title="Dashboard" subtitle="Welcome back. Here is a live snapshot of your packaging pool.">
         <Button
           variant="contained"
           startIcon={<QrCodeScanner />}
           onClick={() => navigate('/scanner')}
-          sx={{ borderRadius: 2, px: 3, py: 1, boxShadow: 'none' }}
+          sx={{ borderRadius: 1.5, px: 2.5, py: 1, boxShadow: 'none', bgcolor: '#FFFFFF', color: '#173B5C', '&:hover': { bgcolor: '#EAF2F8' } }}
         >
           Open Scanner
         </Button>
-      </Box>
+      </PageHeader>
 
 
 
