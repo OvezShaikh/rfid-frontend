@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PageHeader from '../components/PageHeader';
 import {
   Box, Typography, Button, Dialog, DialogTitle, DialogContent,
   DialogActions, TextField, MenuItem, Select, InputLabel, FormControl,
@@ -109,15 +110,11 @@ export default function Users() {
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Box>
-          <Typography variant="h2" sx={{ mb: 0.5 }}>User Management</Typography>
-          <Typography variant="body2">Manage system access and roles.</Typography>
-        </Box>
-        <Button variant="contained" startIcon={<Add />} onClick={handleOpenCreate} sx={{ bgcolor: '#102A43', textTransform: 'none', fontWeight: 600 }}>
+      <PageHeader title="User Management" subtitle="Manage system access and roles.">
+        <Button variant="outlined" startIcon={<Add />} onClick={handleOpenCreate} sx={{ borderColor: 'rgba(255,255,255,0.55)', color: '#FFFFFF', textTransform: 'none', fontWeight: 600, '&:hover': { borderColor: '#FFFFFF', bgcolor: 'rgba(255,255,255,0.10)' } }}>
           Create User
         </Button>
-      </Box>
+      </PageHeader>
 
       {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
