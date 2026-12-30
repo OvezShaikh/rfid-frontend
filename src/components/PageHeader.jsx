@@ -31,11 +31,11 @@ export default function PageHeader({ title, subtitle, children, eyebrow = 'UNOST
     >
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
-        alignItems={{ xs: 'stretch', sm: 'center' }}
+        alignItems="flex-start"
         justifyContent="space-between"
-        spacing={2}
+        spacing={{ xs: 2, sm: 2.5 }}
       >
-        <Box sx={{ minWidth: 0, position: 'relative' }}>
+        <Box sx={{ minWidth: 0, position: 'relative', flex: '1 1 auto' }}>
           <Typography variant="overline" sx={{ display: 'block', letterSpacing: 1.8, lineHeight: 1.5, opacity: 0.78, fontWeight: 700 }}>
             {eyebrow}
           </Typography>
@@ -48,7 +48,40 @@ export default function PageHeader({ title, subtitle, children, eyebrow = 'UNOST
             </Typography>
           )}
         </Box>
-        {children && <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', flexShrink: 0, position: 'relative' }}>{children}</Box>}
+        {children && (
+          <Box
+            sx={{
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: { xs: 'flex-start', sm: 'flex-end' },
+              alignSelf: { xs: 'stretch', sm: 'flex-start' },
+              width: { xs: '100%', sm: 'auto' },
+              maxWidth: { sm: '52%' },
+              flex: { sm: '0 1 auto' },
+              flexWrap: 'wrap',
+              gap: 1.25,
+              '& .MuiButton-root': {
+                minHeight: 40,
+                boxSizing: 'border-box',
+                whiteSpace: 'nowrap',
+              },
+              '& .MuiFormControl-root': {
+                minWidth: 0,
+              },
+              '& .MuiOutlinedInput-root': {
+                minHeight: 40,
+                boxSizing: 'border-box',
+                bgcolor: '#FFFFFF',
+              },
+              '& .MuiInputBase-input': {
+                boxSizing: 'border-box',
+              },
+            }}
+          >
+            {children}
+          </Box>
+        )}
       </Stack>
     </Box>
   );
