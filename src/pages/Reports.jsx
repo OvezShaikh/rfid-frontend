@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import PageHeader from '../components/PageHeader';
 import {
   Box, Typography, Grid, Card, CardContent, Button, CircularProgress,
   TextField, MenuItem, Select, FormControl, Chip, Divider, Tooltip,
@@ -191,23 +192,16 @@ export default function Reports() {
 
   return (
     <Box>
-      {/* HEADER & MASTER EXPORT */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 4, flexWrap: 'wrap', gap: 2 }}>
-        <Box>
-          <Typography variant="h2" sx={{ mb: 0.5 }}>Executive Reports</Typography>
-          <Typography variant="body2" color="text.secondary">
-            Generate, analyze, and export live supply chain insights.
-          </Typography>
-        </Box>
-        <Button 
-          variant="contained" 
-          startIcon={<FileDownload />} 
+      <PageHeader title="Executive Reports" subtitle="Generate, analyze, and export live supply chain insights.">
+        <Button
+          variant="outlined"
+          startIcon={<FileDownload />}
           onClick={exportMasterReport}
-          sx={{ bgcolor: '#102A43', textTransform: 'none', fontWeight: 600, borderRadius: 2, boxShadow: '0px 4px 12px rgba(16,24,40,0.15)', '&:hover': { bgcolor: '#1E3A5F' } }}
+          sx={{ borderColor: 'rgba(255,255,255,0.55)', color: '#FFFFFF', textTransform: 'none', fontWeight: 600, '&:hover': { borderColor: '#FFFFFF', bgcolor: 'rgba(255,255,255,0.10)' } }}
         >
           Download Full Report
         </Button>
-      </Box>
+      </PageHeader>
 
       {/* FILTER BAR */}
       <Card sx={{ mb: 4, borderRadius: 2, boxShadow: '0px 2px 12px rgba(16,24,40,0.06)', border: '1px solid #EAECF0' }}>
