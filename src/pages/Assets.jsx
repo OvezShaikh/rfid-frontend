@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import PageHeader from '../components/PageHeader';
 import {
   Box, Grid, Typography, Slide, Button, Stack, Divider,
 } from '@mui/material';
@@ -77,52 +78,27 @@ export default function Assets() {
 
   return (
     <Box>
-      {/* ═══ Page header ═══ */}
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: { xs: 'flex-start', sm: 'center' },
-          flexDirection: { xs: 'column', sm: 'row' },
-          gap: 2,
-          mb: 3,
-        }}
+      <PageHeader
+        title={isEdit ? 'Editing Asset' : 'Assets'}
+        subtitle={isEdit
+          ? `You are modifying ${editingAsset.asset_id} — changes are immediate and audited`
+          : 'Register, edit and track every Pallet, Sleeve, Lid, Insert and Layer Pad'}
       >
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h2" sx={{ mb: 0.5 }}>
-            {isEdit ? 'Editing Asset' : 'Assets'}
-          </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {isEdit
-              ? `You are modifying ${editingAsset.asset_id} — changes are immediate and audited`
-              : 'Register, edit and track every Pallet, Sleeve, Lid, Insert and Layer Pad'}
-          </Typography>
-        </Box>
-
-        {/* Actions — hidden during edit mode to keep the focus on the form */}
         {!isEdit && (
           <Button
             variant="outlined"
             startIcon={<CloudUpload />}
             onClick={() => setBulkOpen(true)}
             sx={{
-              flexShrink: 0,
-              textTransform: 'none',
-              fontWeight: 600,
-              borderColor: '#D0D5DD',
-              color: '#344054',
-              '&:hover': {
-                borderColor: '#98A2B3',
-                bgcolor: '#F9FAFB',
-              },
+              flexShrink: 0, textTransform: 'none', fontWeight: 600,
+              borderColor: 'rgba(255,255,255,0.55)', color: '#FFFFFF',
+              '&:hover': { borderColor: '#FFFFFF', bgcolor: 'rgba(255,255,255,0.10)' },
             }}
           >
             Bulk import
           </Button>
         )}
-      </Box>
-
-      <Divider sx={{ mb: 3 }} />
+      </PageHeader>
 
       {/* ═══ Content ═══ */}
       {isEdit ? (
