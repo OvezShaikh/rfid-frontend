@@ -140,6 +140,7 @@ export default function Devices() {
               px: 1.5,
             },
             '& .MuiOutlinedInput-notchedOutline': {
+              borderRadius: '999px',
               borderColor: 'rgba(23, 59, 92, 0.22)',
             },
             '&:hover .MuiOutlinedInput-notchedOutline': {
