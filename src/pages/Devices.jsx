@@ -117,6 +117,15 @@ export default function Devices() {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           InputProps={{
+            sx: {
+              height: 44,
+              borderRadius: '9999px !important',
+              overflow: 'hidden',
+              bgcolor: '#FFFFFF',
+              '& fieldset': {
+                borderRadius: '9999px !important',
+              },
+            },
             startAdornment: (
               <InputAdornment position="start">
                 <Search color="action" fontSize="small" />
@@ -130,17 +139,20 @@ export default function Devices() {
               </InputAdornment>
             )
           }}
+          variant="outlined"
           sx={{
             width: { xs: '100%', sm: 260, md: 300 },
             bgcolor: '#FFFFFF',
             '& .MuiOutlinedInput-root': {
+              height: 44,
               minHeight: 44,
-              borderRadius: '999px',
+              borderRadius: '9999px !important',
               bgcolor: '#FFFFFF',
               px: 1.5,
+              overflow: 'hidden',
             },
             '& .MuiOutlinedInput-notchedOutline': {
-              borderRadius: '999px',
+              borderRadius: '9999px !important',
               borderColor: 'rgba(23, 59, 92, 0.22)',
             },
             '&:hover .MuiOutlinedInput-notchedOutline': {
