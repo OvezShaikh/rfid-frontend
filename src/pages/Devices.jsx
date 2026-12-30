@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PageHeader from '../components/PageHeader';
 import {
   Box, Typography, Card, Button, Table, TableBody, TableCell, TableHead, TableRow,
   Chip, CircularProgress, Dialog, DialogTitle, DialogContent, DialogActions,
@@ -109,54 +110,41 @@ export default function Devices() {
 
   return (
     <Box>
-      {/* Page Header */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
-        <Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: '#101828', mb: 0.5 }}>
-            Hardware Devices
-          </Typography>
-          <Typography variant="body2" sx={{ color: '#667085' }}>
-            Manage RFID gates and handheld scanners. Assign them to physical locations.
-          </Typography>
-        </Box>
-        
-        {/* Search Bar & Register Button */}
-        <Box sx={{ display: 'flex', gap: 2 }}>
-          <TextField
-            size="small"
-            placeholder="Search by ID, name, or location..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <Search color="action" fontSize="small" />
-                </InputAdornment>
-              ),
-              endAdornment: searchQuery && (
-                <InputAdornment position="end">
-                  <IconButton size="small" onClick={() => setSearchQuery('')}>
-                    <Clear fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              )
-            }}
-            sx={{ 
-              width: 300, 
-              bgcolor: '#FFF',
-              '& .MuiOutlinedInput-root': { borderRadius: 2 }
-            }}
-          />
-          <Button 
-            variant="contained" 
-            startIcon={<Add />} 
-            onClick={handleOpenModal}
-            sx={{ textTransform: 'none', fontWeight: 600, boxShadow: 'none', borderRadius: 2, px: 3, py: 1, whiteSpace: 'nowrap' }}
-          >
-            Register Device
-          </Button>
-        </Box>
-      </Box>
+      <PageHeader title="Hardware Devices" subtitle="Manage RFID gates and handheld scanners. Assign them to physical locations.">
+        <TextField
+          size="small"
+          placeholder="Search by ID, name, or location..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <Search color="action" fontSize="small" />
+              </InputAdornment>
+            ),
+            endAdornment: searchQuery && (
+              <InputAdornment position="end">
+                <IconButton size="small" onClick={() => setSearchQuery('')}>
+                  <Clear fontSize="small" />
+                </IconButton>
+              </InputAdornment>
+            )
+          }}
+          sx={{
+            width: { xs: '100%', sm: 260, md: 300 },
+            bgcolor: '#FFFFFF',
+            '& .MuiOutlinedInput-root': { borderRadius: 1.5 }
+          }}
+        />
+        <Button
+          variant="contained"
+          startIcon={<Add />}
+          onClick={handleOpenModal}
+          sx={{ textTransform: 'none', fontWeight: 600, boxShadow: 'none', borderRadius: 1.5, px: 2.5, py: 1, whiteSpace: 'nowrap', bgcolor: '#FFFFFF', color: '#173B5C', '&:hover': { bgcolor: '#EAF2F8' } }}
+        >
+          Register Device
+        </Button>
+      </PageHeader>
 
       {/* Error Alert */}
       {error && (
