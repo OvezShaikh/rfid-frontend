@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PageHeader from '../components/PageHeader';
 import {
   Box, Typography, Card, CardContent, Grid, TextField, Button, MenuItem,
   Select, InputLabel, FormControl, TableContainer, Table, TableBody, TableCell, TableHead,
@@ -85,7 +86,7 @@ export default function DeliveryChallan() {
 
   return (
     <Box>
-      <Typography variant="h2" sx={{ mb: 3 }}>Delivery Challans</Typography>
+      <PageHeader title="Delivery Challans" subtitle="Create and manage dispatch delivery challans." />
 
       {/* Create Form */}
           <Card sx={{ mb: 4 }}>

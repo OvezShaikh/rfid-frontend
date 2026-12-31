@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PageHeader from '../components/PageHeader';
 import { useNavigate } from 'react-router-dom';
 import {
   Box, Typography, Card, CardContent, TextField, Button, InputAdornment,
@@ -143,10 +144,7 @@ export default function History() {
 
   return (
     <Box>
-      <Typography variant="h2" sx={{ mb: 0.5 }}>History Tracker</Typography>
-      <Typography variant="body2" sx={{ mb: 3 }}>
-        Search for individual components or whole sets to view their lifecycle.
-      </Typography>
+      <PageHeader title="History Tracker" subtitle="Search for individual components or whole sets to view their lifecycle." />
 
       {/* Tabs */}
       <Tabs value={tab} onChange={handleTabChange} sx={{ mb: 4, borderBottom: '1px solid #EAECF0' }}>

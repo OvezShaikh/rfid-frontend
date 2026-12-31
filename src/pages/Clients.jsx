@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PageHeader from '../components/PageHeader';
 import {
   Box, Typography, Card, Button, Table, TableBody, TableCell, TableHead, TableRow,
   Chip, CircularProgress, Dialog, DialogTitle, DialogContent, DialogActions,
@@ -184,81 +185,43 @@ export default function Clients() {
 
   return (
     <Box sx={{ width: '100%', maxWidth: 1600, minWidth: 0, mx: 'auto', pb: 3, overflowX: 'clip' }}>
-      <Box sx={{ mb: 2.5, minWidth: 0 }}>
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          alignItems={{ xs: 'stretch', md: 'center' }}
-          spacing={{ xs: 1.5, md: 2 }}
-          sx={{ minWidth: 0 }}
+      <PageHeader title="Client Directory" subtitle="Manage customer profiles and notification recipients.">
+        <TextField
+          size="small"
+          placeholder="Search clients, contacts or locations"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          sx={{
+            width: { xs: '100%', sm: 280, md: 320 },
+            minWidth: 0,
+            '& .MuiOutlinedInput-root': { height: 40, bgcolor: '#FFFFFF', borderRadius: 1.5 },
+            '& .MuiOutlinedInput-notchedOutline': { borderColor: '#D0D5DD' },
+            '& .MuiInputBase-input': { minWidth: 0 }
+          }}
+          InputProps={{
+            startAdornment: <InputAdornment position="start"><Search sx={{ color: '#667085', fontSize: 20 }} /></InputAdornment>,
+            endAdornment: searchQuery ? (
+              <InputAdornment position="end">
+                <IconButton size="small" aria-label="Clear search" onClick={() => setSearchQuery('')}>
+                  <Clear fontSize="small" />
+                </IconButton>
+              </InputAdornment>
+            ) : null
+          }}
+        />
+        <Button
+          variant="contained"
+          startIcon={<Add />}
+          onClick={openAddDialog}
+          disableElevation
+          sx={{ minHeight: 40, height: 40, px: 1.8, borderRadius: 1.5, textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', boxShadow: 'none', bgcolor: '#FFFFFF', color: '#173B5C', '&:hover': { bgcolor: '#EAF2F8' } }}
         >
-          <Box sx={{ minWidth: 0, flex: '0 0 auto' }}>
-            <Stack direction="row" alignItems="center" spacing={1.1}>
-              <Business sx={{ color: '#475467', fontSize: 23 }} />
-              <Typography
-                variant="h5"
-                sx={{ fontWeight: 750, color: '#101828', letterSpacing: '-0.025em', fontSize: { xs: 23, sm: 25 } }}
-              >
-                Client Directory
-              </Typography>
-            </Stack>
-            <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', md: 'block' }, mt: 0.35 }}>
-              Manage customer profiles and notification recipients
-            </Typography>
-          </Box>
-          <TextField
-            size="small"
-            placeholder="Search clients, contacts or locations"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            sx={{
-              flex: { xs: '0 0 auto', md: '1 1 380px' },
-              minWidth: 0,
-              maxWidth: { md: 520 },
-              '& .MuiOutlinedInput-root': {
-                height: 40,
-                bgcolor: '#FFFFFF',
-                borderRadius: 1.5
-              },
-              '& .MuiOutlinedInput-notchedOutline': { borderColor: '#D0D5DD' },
-              '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#98A2B3' },
-              '& .MuiInputBase-input': { minWidth: 0 }
-            }}
-            InputProps={{
-              startAdornment: <InputAdornment position="start"><Search sx={{ color: '#667085', fontSize: 20 }} /></InputAdornment>,
-              endAdornment: searchQuery ? (
-                <InputAdornment position="end">
-                  <IconButton size="small" aria-label="Clear search" onClick={() => setSearchQuery('')}>
-                    <Clear fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ) : null
-            }}
-          />
-          <Button
-            variant="contained"
-            startIcon={<Add />}
-            onClick={openAddDialog}
-            disableElevation
-            sx={{
-              minHeight: 40,
-              height: 40,
-              minWidth: { xs: '100%', md: 124 },
-              px: 1.8,
-              borderRadius: 1.5,
-              textTransform: 'none',
-              fontWeight: 700,
-              whiteSpace: 'nowrap',
-              flex: '0 0 auto',
-              boxShadow: 'none'
-            }}
-          >
-            Add Client
-          </Button>
-        </Stack>
-        <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'block', md: 'none' }, mt: 0.75 }}>
-          {filteredClients.length} {filteredClients.length === 1 ? 'result' : 'results'} · Manage customer profiles and notification recipients
-        </Typography>
-      </Box>
+          Add Client
+        </Button>
+      </PageHeader>
+      <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'block', md: 'none' }, mb: 2 }}>
+        {filteredClients.length} {filteredClients.length === 1 ? 'result' : 'results'} · Manage customer profiles and notification recipients
+      </Typography>
 
       {error && <Alert severity="error" icon={<ErrorOutlined />} sx={{ mb: 2 }}>{error}</Alert>}
 

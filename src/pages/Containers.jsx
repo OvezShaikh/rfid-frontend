@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
+import PageHeader from '../components/PageHeader';
 import {
   Box, Typography, Tabs, Tab, Button, IconButton, Tooltip, Chip,
   Collapse, Fade, Skeleton, Alert,
@@ -61,15 +62,7 @@ export default function Containers() {
 
   return (
     <Box>
-      {/* ── Header ───────────────────────────────────────────── */}
-      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2, mb: 3 }}>
-        <Box>
-          <Typography variant="h2" sx={{ mb: 0.5 }}>Set Management</Typography>
-          <Typography variant="body2" sx={{ color: '#667085', maxWidth: 520 }}>
-            Assemble new containers and track the exact components linked inside them.
-          </Typography>
-        </Box>
-
+      <PageHeader title="Set Management" subtitle="Assemble new containers and track the exact components linked inside them.">
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Tooltip title={showHero ? 'Hide 3D preview' : 'Show 3D preview'}>
             <IconButton
@@ -96,7 +89,7 @@ export default function Containers() {
             </span>
           </Tooltip>
         </Box>
-      </Box>
+      </PageHeader>
 
       {/* ── 3D hero (collapsible, unmounts when closed to free the GPU) ── */}
       <Collapse in={showHero} unmountOnExit timeout={400}>
