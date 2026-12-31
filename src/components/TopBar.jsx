@@ -7,10 +7,10 @@ import {
 import {
   Menu as MenuIcon, MenuOpen, Menu as MenuClosed, Search,
   Add, Inventory2, Layers, Grid4x4, ViewStream,
-  Person, Lock, Logout
+  Person, Lock, Logout, NotificationsNone, Close, Sms, Email, Refresh
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
-import { getAssets, getAllContainers } from '../services/api';
+import { getAssets, getAllContainers, getUnifiedDeliveryLog } from '../services/api';
 import lidImg from '../assets/lid.png';
 import UserProfileModal from './UserProfileModal';
 import { useAuth } from '../context/AuthContext';
@@ -37,6 +37,29 @@ export default function TopBar({ onMenuClick, onToggleCollapse, collapsed }) {
   // User Menu State
   const [anchorEl, setAnchorEl] = useState(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationsError, setNotificationsError] = useState('');
+  const canViewNotifications = [1, 2].includes(Number(user?.role_id));
+
+  const loadNotifications = async () => {
+    if (!canViewNotifications) return;
+    setNotificationsLoading(true);
+    setNotificationsError('');
+    try {
+      const response = await getUnifiedDeliveryLog({ limit: 30 });
+      setNotifications(Array.isArray(response.data) ? response.data : []);
+    } catch (error) {
+      setNotificationsError(error.response?.data?.error || 'Recent notifications are unavailable.');
+    } finally {
+      setNotificationsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (canViewNotifications) loadNotifications();
+  }, [canViewNotifications]);
 
   // ✅ REMOVED the conflicting useEffect that was reading from localStorage
 
@@ -145,6 +168,14 @@ export default function TopBar({ onMenuClick, onToggleCollapse, collapsed }) {
 
         <Box sx={{ flex: 1, display: { xs: 'none', md: 'block' } }} />
         <Button size="small" variant="contained" startIcon={<Add />} onClick={() => navigate('/assets')} sx={{ display: { xs: 'none', md: 'inline-flex' } }}>New</Button>
+
+        {canViewNotifications && (
+          <Tooltip title="Recent notifications">
+            <IconButton aria-label="Open recent notifications" onClick={() => { setNotificationOpen(true); loadNotifications(); }}>
+              <NotificationsNone />
+            </IconButton>
+          </Tooltip>
+        )}
         
         {/* Dynamic Avatar */}
         <Tooltip title="Account settings">
@@ -154,6 +185,52 @@ export default function TopBar({ onMenuClick, onToggleCollapse, collapsed }) {
             </Avatar>
           </IconButton>
         </Tooltip>
+
+
+        {canViewNotifications && (
+          <Menu
+            anchorReference="anchorPosition"
+            anchorPosition={{ top: 64, left: typeof window !== 'undefined' ? window.innerWidth : 0 }}
+            open={notificationOpen}
+            onClose={() => setNotificationOpen(false)}
+            transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+            anchorOrigin={{ horizontal: 'right', vertical: 'top' }}
+            PaperProps={{ sx: { width: { xs: 'calc(100vw - 24px)', sm: 390 }, maxWidth: 'calc(100vw - 24px)', maxHeight: 'min(70vh, 620px)', mt: 1, border: '1px solid #EAECF0', borderRadius: 2, overflow: 'hidden' } }}
+          >
+            <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Typography fontWeight={800}>Recent notifications</Typography>
+                <Typography variant="caption" color="text.secondary">Latest email and SMS delivery activity</Typography>
+              </Box>
+              <Box>
+                <IconButton size="small" aria-label="Refresh notifications" onClick={loadNotifications} disabled={notificationsLoading}><Refresh /></IconButton>
+                <IconButton size="small" aria-label="Close notifications" onClick={() => setNotificationOpen(false)}><Close /></IconButton>
+              </Box>
+            </Box>
+            <Divider />
+            {notificationsLoading ? (
+              <Box sx={{ py: 4, display: 'grid', placeItems: 'center' }}><CircularProgress size={24} /></Box>
+            ) : notificationsError ? (
+              <Box sx={{ p: 2 }}><Typography variant="body2" color="error">{notificationsError}</Typography></Box>
+            ) : notifications.length === 0 ? (
+              <Box sx={{ p: 3, textAlign: 'center' }}><NotificationsNone sx={{ color: 'text.disabled', fontSize: 30 }} /><Typography variant="body2" color="text.secondary">No recent delivery activity.</Typography></Box>
+            ) : (
+              <List dense disablePadding sx={{ maxHeight: 'min(58vh, 500px)', overflowY: 'auto' }}>
+                {notifications.map((item) => (
+                  <ListItemButton key={item.log_id || item.id} alignItems="flex-start" sx={{ px: 2, py: 1.25, borderBottom: '1px solid #F2F4F7' }}>
+                    <ListItemIcon sx={{ minWidth: 34, mt: 0.4 }}>
+                      {String(item.channel).toLowerCase() === 'sms' ? <Sms fontSize="small" color="action" /> : <Email fontSize="small" color="action" />}
+                    </ListItemIcon>
+                    <ListItemText
+                      primary={<Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}><Typography variant="body2" fontWeight={700}>{item.event_key || item.channel || 'Notification'}</Typography><Chip size="small" label={item.status || 'unknown'} color={String(item.status).toLowerCase() === 'sent' ? 'success' : String(item.status).toLowerCase() === 'failed' ? 'error' : 'default'} /></Box>}
+                      secondary={<><Typography component="span" variant="caption" color="text.secondary" sx={{ display: 'block' }}>{item.channel} · {item.recipient || 'Recipient unavailable'}</Typography><Typography component="span" variant="caption" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{item.summary || item.error_message || 'No message details'}</Typography><Typography component="span" variant="caption" color="text.disabled" sx={{ display: 'block', mt: 0.4 }}>{item.created_at ? new Date(item.created_at).toLocaleString('en-IN') : ''}</Typography></>}
+                    />
+                  </ListItemButton>
+                ))}
+              </List>
+            )}
+          </Menu>
+        )}
 
         {/* User Dropdown Menu */}
         <Menu

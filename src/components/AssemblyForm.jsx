@@ -5,7 +5,7 @@ import {
   Autocomplete, CircularProgress
 } from '@mui/material';
 import { 
-  PlaylistAdd, CheckCircle, Inventory2, Layers, Grid4x4, ViewStream, ClearAll 
+  PlaylistAdd, CheckCircle, Inventory2, Layers, Grid4x4, ClearAll 
 } from '@mui/icons-material';
 import { getVehicleConfigs, getAssets, assembleContainer } from '../services/api';
 import lidImg from '../assets/lid.png';
@@ -15,8 +15,9 @@ const TYPE_ICON = {
   Sleeve: <Layers sx={{ color: '#2E90FA', fontSize: 20 }} />,
   Lid: <Box component="img" src={lidImg} sx={{ width: 20, height: 20, objectFit: 'contain' }} />,
   Insert: <Grid4x4 sx={{ color: '#E67E22', fontSize: 20 }} />,
-  'Layer Pad': <ViewStream sx={{ color: '#8E44AD', fontSize: 20 }} />,
 };
+
+const LAYER_PADS_PER = { Motorcycle: 2, Scooter: 3 };
 
 // ── 1. NEW SUB-COMPONENT FOR SERVER-SIDE SEARCH ──
 const AsyncSlotAutocomplete = ({ slot, selectedParts, handlePartSelect }) => {
@@ -127,20 +128,23 @@ export default function AssemblyForm({ onAssembled }) {
     if (vehicleType) {
       const prefix = vehicleType === 'Motorcycle' ? 'FLC-M' : 'FLC-S';
       setSetId(`${prefix}-${Math.floor(1000 + Math.random() * 9000)}`);
+      setSelectedParts({});
+      setError(null);
+      setSuccess(false);
     }
   }, [vehicleType]);
 
-  const currentRule = configs.find(c => c.vehicle_type === vehicleType) || { required_inserts: 0, required_layer_pads: 0 };
+  const currentRule = configs.find(c => c.vehicle_type === vehicleType) || { required_inserts: 0 };
+  const automaticLayerPadCount =
+    currentRule.automatic_layer_pad_count ?? LAYER_PADS_PER[vehicleType] ?? 0;
 
+  // Only RFID-tracked components create selection slots.
   const slots = [
     { key: 'Pallet-0', label: 'Pallet', type: 'Pallet', required: true },
     { key: 'Sleeve-0', label: 'Sleeve', type: 'Sleeve', required: true },
     { key: 'Lid-0', label: 'Lid', type: 'Lid', required: true },
-    ...Array.from({ length: currentRule.required_inserts }).map((_, i) => ({
+    ...Array.from({ length: Number(currentRule.required_inserts) || 0 }).map((_, i) => ({
       key: `Insert-${i}`, label: `Insert ${i + 1}`, type: 'Insert', required: true
-    })),
-    ...Array.from({ length: currentRule.required_layer_pads }).map((_, i) => ({
-      key: `Layer Pad-${i}`, label: `Layer Pad ${i + 1}`, type: 'Layer Pad', required: true
     })),
   ];
 
@@ -157,12 +161,11 @@ export default function AssemblyForm({ onAssembled }) {
   const handleSubmit = async () => {
     setError(null); setSuccess(false);
     
-    if (Object.keys(selectedParts).length < 2) {
-        setError('Please select at least 2 components to form a set.');
-        return;
+    const asset_ids = slots.map(slot => selectedParts[slot.key]).filter(Boolean);
+    if (asset_ids.length !== slots.length) {
+      setError('Please select every required RFID-tracked component. Layer Pads are counted automatically.');
+      return;
     }
-
-    const asset_ids = Object.values(selectedParts);
 
     try {
       await assembleContainer({ set_id: setId, vehicle_type: vehicleType, asset_ids });
@@ -262,17 +265,20 @@ export default function AssemblyForm({ onAssembled }) {
             }}>
               {slots.map((slot) => (
                 <Box key={slot.key} sx={{ minWidth: 0 }}>
-                  
-                  {/* 3. USING THE ASYNC AUTOCOMPLETE */}
                   <AsyncSlotAutocomplete 
                     slot={slot}
                     selectedParts={selectedParts}
                     handlePartSelect={handlePartSelect}
                   />
-                  
                 </Box>
               ))}
             </Box>
+            <Chip
+              color="success"
+              variant="outlined"
+              sx={{ mt: 2, fontWeight: 600 }}
+              label={`${automaticLayerPadCount} Layer Pads · counted automatically · no RFID scan`}
+            />
           </Box>
         </Box>
 
@@ -291,7 +297,7 @@ export default function AssemblyForm({ onAssembled }) {
             size="large" 
             startIcon={<PlaylistAdd />} 
             onClick={handleSubmit}
-            disabled={filledCount < 2}
+            disabled={filledCount !== slots.length || slots.length === 0}
             sx={{ py: 1.5, px: 4, bgcolor: '#102A43', '&:hover': { bgcolor: '#1E3A5F' }, textTransform: 'none', fontWeight: 600, width: { xs: '100%', sm: 'auto' } }}
           >
             Assemble Set

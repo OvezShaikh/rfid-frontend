@@ -1,4 +1,5 @@
 import React from 'react';
+import PageHeader from '../components/PageHeader';
 import {
   Box, Typography, Grid, Card, CardContent, List, ListItem, ListItemText, Divider
 } from '@mui/material';
@@ -8,15 +9,12 @@ import RFIDReader from '../components/RFIDReader';
 export default function Scanner() {
   return (
     <Box>
-      <Typography variant="h2" sx={{ mb: 0.5 }}>RFID Scan Station</Typography>
-      <Typography variant="body2" sx={{ mb: 3 }}>
-        Live reads from the mounted UHF RFID reader at the dispatch gate
-      </Typography>
+      <PageHeader title="RFID Scan Station" subtitle="Live reads from the mounted UHF RFID reader at the dispatch gate" />
 
       {/* ✅ Added alignItems="stretch" to force equal row height */}
       <Grid container spacing={2} alignItems="stretch">
         {/* Left — Live scanner simulator */}
-        <Grid size={{ xs: 12, md: 6 }} sx={{ display: 'flex', height: { xs: 'calc(100dvh - 90px)', md: 'calc(100vh - 160px)' }, minHeight: { xs: 'calc(100dvh - 10px)', md: '600px' }, }}>
+        <Grid size={{ xs: 12, md: 6 }} sx={{ display: 'flex', height: { xs: 'calc(100dvh - 190px)', md: 'calc(100dvh - 160px)' }, minHeight: { xs: '360px', md: '600px' }, }}>
           <RFIDReader />
         </Grid>
 

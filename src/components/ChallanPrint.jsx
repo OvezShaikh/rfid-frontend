@@ -13,6 +13,16 @@ export default function ChallanPrint({ data }) {
     'Layer Pad': data.components?.find(c => c.type === 'Layer Pad')?.qty || 0,
   };
 
+  const setSummary = (data.sets || []).reduce((summary, set) => {
+    const vehicleType = String(set.vehicle_type || '').trim().toLowerCase();
+    if (vehicleType === 'motorcycle') summary.motorcycle += 1;
+    if (vehicleType === 'scooter') summary.scooter += 1;
+    return summary;
+  }, { motorcycle: 0, scooter: 0 });
+
+  const totalSets = (data.sets || []).length;
+  const looseComponentsCount = Number(data.loose_components_count || 0);
+
   return (
     <>
       {/* 1. CSS PRINT RULES to force exact 1 page and hide the rest of the app */}
@@ -111,6 +121,35 @@ export default function ChallanPrint({ data }) {
             <Box sx={{ fontWeight: 'bold', mb: 0.5, fontSize: 12 }}>To,</Box>
             <Box sx={{ fontWeight: 'bold', fontSize: 14 }}>{data.to_name || 'Uno Minda Limited'}</Box>
             <Box sx={{ fontSize: 11, mt: 0.5 }}>{data.to_address || 'Supa Parner Industrial Area, Village Apdhup, Ahilyanagar - 414301'}</Box>
+            {data.acknowledgement_qr && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  mt: 1,
+                  gap: 0.35,
+                }}
+              >
+                <Box
+                  component="img"
+                  src={data.acknowledgement_qr}
+                  alt="Scan to view and acknowledge this delivery challan"
+                  sx={{
+                    display: 'block',
+                    width: 64,
+                    height: 64,
+                    objectFit: 'contain',
+                    bgcolor: '#fff',
+                    p: 0.25,
+                  }}
+                />
+                <Box sx={{ fontSize: 8, fontWeight: 'bold', textAlign: 'center' }}>
+                  SCAN TO VIEW / ACKNOWLEDGE
+                </Box>
+              </Box>
+            )}
           </Box>
           
           <Box sx={{ flex: 1, fontSize: 11 }}>
@@ -121,6 +160,28 @@ export default function ChallanPrint({ data }) {
             <Box sx={{ display: 'flex', borderBottom: '1px solid #000', p: 0.8 }}><Box sx={{ width: 90 }}>Driver Name :</Box> <Box>{data.driver_name || ''}</Box></Box>
             <Box sx={{ display: 'flex', p: 0.8 }}><Box sx={{ width: 90 }}>Mob. :</Box> <Box>{data.driver_mob || ''}</Box></Box>
           </Box>
+        </Box>
+
+        {/* Compact dispatch summary; existing challan layout and material rows stay unchanged. */}
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: { xs: 1, sm: 1.5 },
+            border: '1px solid #000',
+            px: 1,
+            py: 0.7,
+            mb: 1.5,
+            fontSize: 9,
+            flexShrink: 0,
+          }}
+        >
+          <Box sx={{ fontWeight: 'bold' }}>Dispatch Summary:</Box>
+          <Box>Total Sets: <b>{totalSets}</b></Box>
+          <Box>Motorcycle: <b>{setSummary.motorcycle}</b></Box>
+          <Box>Scooter: <b>{setSummary.scooter}</b></Box>
+          <Box>Loose Components: <b>{looseComponentsCount}</b></Box>
         </Box>
 
         <Box sx={{ fontSize: 11, mb: 1.5, flexShrink: 0 }}>
@@ -136,7 +197,8 @@ export default function ChallanPrint({ data }) {
           display: 'flex',
           flexDirection: 'column',
           minHeight: 0, // Prevents overflow
-          overflow: 'hidden' 
+          overflow: 'hidden',
+          position: 'relative',
         }}>
           {/* Table Header */}
           <Box sx={{ display: 'flex', bgcolor: '#eee', borderBottom: '1px solid #000', fontWeight: 'bold', fontSize: 11, flexShrink: 0 }}>

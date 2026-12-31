@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import PageHeader from '../components/PageHeader';
 import {
   Box, Typography, Card, CardContent, Grid, TextField, Button, MenuItem,
   Select, InputLabel, FormControl, TableContainer, Table, TableBody, TableCell, TableHead,
   TableRow, Chip, Dialog, DialogTitle, DialogContent, DialogActions, IconButton
 } from '@mui/material';
-import { Add, Print, LocalShipping } from '@mui/icons-material';
-import { getAllContainers, getLocations, createChallan, getAllChallans, getChallanById } from '../services/api';
+import { Add, Print, PictureAsPdf } from '@mui/icons-material';
+import { getAllContainers, getLocations, createChallan, getAllChallans, getChallanById, downloadChallanPdf } from '../services/api';
 import ChallanPrint from '../components/ChallanPrint';
 
 export default function DeliveryChallan() {
@@ -56,6 +57,26 @@ export default function DeliveryChallan() {
     setPrintData(res.data);
   };
 
+  const handleDownloadPdf = async () => {
+    if (!printData?.id) return;
+    try {
+      const response = await downloadChallanPdf(printData.id);
+      const blobUrl = window.URL.createObjectURL(
+        new Blob([response.data], { type: 'application/pdf' })
+      );
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = (printData.challan_no || 'delivery-challan') + '.pdf';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
+    } catch (error) {
+      console.error('Failed to download Delivery Challan PDF:', error);
+      alert('Unable to download the Delivery Challan PDF. Please try again.');
+    }
+  };
+
   const challanStatusColor = (status) => ({
     pending: 'warning',
     dispatched: 'info',
@@ -65,7 +86,7 @@ export default function DeliveryChallan() {
 
   return (
     <Box>
-      <Typography variant="h2" sx={{ mb: 3 }}>Delivery Challans</Typography>
+      <PageHeader title="Delivery Challans" subtitle="Create and manage dispatch delivery challans." />
 
       {/* Create Form */}
           <Card sx={{ mb: 4 }}>
@@ -149,6 +170,7 @@ export default function DeliveryChallan() {
               <TableCell>From → To</TableCell>
               <TableCell>Sets</TableCell>
               <TableCell>Status</TableCell>
+              <TableCell>Acknowledgement</TableCell>
               <TableCell align="right">Actions</TableCell>
             </TableRow>
           </TableHead>
@@ -160,6 +182,20 @@ export default function DeliveryChallan() {
                 <TableCell>{c.from_name} → {c.to_name_loc}</TableCell>
                 <TableCell>{c.total_sets} Sets</TableCell>
                 <TableCell><Chip label={c.status} size="small" color={challanStatusColor(c.status)} /></TableCell>
+                <TableCell>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.5 }}>
+                    <Chip
+                      size="small"
+                      label={c.acknowledgement_status === 'acknowledged' ? 'Acknowledged' : 'Pending'}
+                      color={c.acknowledgement_status === 'acknowledged' ? 'success' : 'warning'}
+                    />
+                    {c.acknowledged_at && (
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                        {c.acknowledged_by || 'User'}, {new Date(c.acknowledged_at).toLocaleString('en-IN')}
+                      </Typography>
+                    )}
+                  </Box>
+                </TableCell>
                 <TableCell align="right">
                   <IconButton onClick={() => handleViewPrint(c.id)}><Print /></IconButton>
                 </TableCell>
@@ -178,7 +214,8 @@ export default function DeliveryChallan() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setPrintData(null)}>Close</Button>
-          <Button variant="contained" onClick={() => window.print()}>Print</Button>
+          <Button startIcon={<PictureAsPdf />} onClick={handleDownloadPdf}>Download PDF</Button>
+          <Button variant="contained" startIcon={<Print />} onClick={() => window.print()}>Print</Button>
         </DialogActions>
       </Dialog>
     </Box>

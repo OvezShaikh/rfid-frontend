@@ -137,9 +137,13 @@ export default function RFIDReader() {
   }, [action]);
 
   const applyAssetFilter = (assets) => {
-    if (action === 'dispatch') setAvailableAssets(assets.filter(a => a.status === 'available' && !a.set_id));
-    else if (action === 'return') setAvailableAssets(assets.filter(a => a.status === 'in_use' && !a.set_id));
-    else setAvailableAssets(assets.filter(a => !a.set_id)); 
+    // Layer Pads are consumables, not RFID assets; never offer them for scanning.
+    const trackedAssets = assets.filter(
+      a => String(a.type || '').trim().toLowerCase() !== 'layer pad'
+    );
+    if (action === 'dispatch') setAvailableAssets(trackedAssets.filter(a => a.status === 'available' && !a.set_id));
+    else if (action === 'return') setAvailableAssets(trackedAssets.filter(a => a.status === 'in_use' && !a.set_id));
+    else setAvailableAssets(trackedAssets.filter(a => !a.set_id)); 
   };
 
   // ✅ 3. Combine Sets and Parts for the dropdown simulator
@@ -206,15 +210,22 @@ export default function RFIDReader() {
       if (item.isSet) {
         try {
           const res = await getContainerDetails(item.set_id);
-          const tags = res.data.components.map(c => c.rfid_tag_id);
-          setScannedItems(prev => [...prev, { id: item.id, isSet: true, data: item, tags }]);
+          const components = (res.data.components || []).filter(
+            c => String(c.type || '').trim().toLowerCase() !== 'layer pad'
+          );
+          const tags = components.map(c => c.rfid_tag_id).filter(Boolean);
+          setScannedItems(prev => [...prev, { id: item.id, isSet: true, data: { ...item, ...res.data }, tags, components }]);
         } catch (err) {
           const proceed = window.confirm("You are offline and cannot fetch set components. Queue this set scan anyway?");
           if (proceed) {
-            setScannedItems(prev => [...prev, { id: item.id, isSet: true, data: item, tags: [`OFFLINE_SET_${item.set_id}`] }]);
+            setScannedItems(prev => [...prev, { id: item.id, isSet: true, data: item, tags: [`OFFLINE_SET_${item.set_id}`], components: null }]);
           }
         }
       } else {
+        if (String(item.type || '').trim().toLowerCase() === 'layer pad') {
+          setScanResult({ success: false, message: 'Layer Pads are counted automatically and do not require RFID scanning.' });
+          return;
+        }
         setScannedItems(prev => [...prev, { id: item.id, isSet: false, data: item, tags: [item.rfid_tag_id] }]);
       }
     }
@@ -229,15 +240,37 @@ export default function RFIDReader() {
     if (scannedItems.length === 0) return null;
 
     // ── Existing (already assembled) sets that were scanned ──
+    const expectedTrackedParts = {
+      Motorcycle: { Pallet: 1, Sleeve: 1, Lid: 1, Insert: 2 },
+      Scooter: { Pallet: 1, Sleeve: 1, Lid: 1, Insert: 3 },
+    };
+
     const existingSets = scannedItems
       .filter(i => i.isSet)
-      .map(i => ({
-        id: i.id,
-        vehicle: i.data.vehicle_type || '—',
-        parts:
-          (i.tags || []).filter(t => !String(t).startsWith('OFFLINE_SET_')).length ||
-          i.data.component_count || 0,
-      }));
+      .map(i => {
+        const vehicle = i.data.vehicle_type || '—';
+        const expected = expectedTrackedParts[vehicle];
+        const trackedComponents = Array.isArray(i.components) ? i.components : [];
+        const actual = trackedComponents.reduce((counts, component) => {
+          const type = String(component.type || '').trim();
+          counts[type] = (counts[type] || 0) + 1;
+          return counts;
+        }, {});
+        const verified = Array.isArray(i.components) && Boolean(expected);
+        const complete = verified && Object.entries(expected).every(
+          ([type, count]) => (actual[type] || 0) === count
+        );
+        return {
+          id: i.id,
+          vehicle,
+          parts: trackedComponents.length ||
+            (i.tags || []).filter(t => !String(t).startsWith('OFFLINE_SET_')).length ||
+            i.data.component_count || 0,
+          layerPadCount: i.data.layer_pad_count ?? LAYER_PADS_PER[vehicle] ?? 0,
+          complete,
+          status: !verified ? 'Not verified' : complete ? 'Complete' : 'Incomplete',
+        };
+      });
 
     // ── Loose parts ──
     const loose = scannedItems.filter(i => !i.isSet);
@@ -250,13 +283,13 @@ export default function RFIDReader() {
       return got;
     };
 
-    // Every container: exactly 1 Pallet, 1 Sleeve, 1 Lid. Inserts and Layer Pads depend on the vehicle.
+    // Only RFID-tracked components are requirements. Layer pads are counted
+    // automatically from vehicle type and are never scanned or tracked.
     const buildContainer = (vehicle, insertsNeeded, isDraft = false) => {
       const need = {
         Pallet: 1,
         Sleeve: 1,
         Lid: 1,
-        'Layer Pad': LAYER_PADS_PER[vehicle],
         Insert: insertsNeeded,
       };
       const parts = {};
@@ -267,7 +300,14 @@ export default function RFIDReader() {
         parts[type] = { have, need: n };
         if (have < n) missing.push(n - have > 1 ? `${type} x${n - have}` : type);
       }
-      return { vehicle, parts, missing, complete: missing.length === 0, isDraft };
+      return {
+        vehicle,
+        parts,
+        missing,
+        layerPadCount: LAYER_PADS_PER[vehicle],
+        complete: missing.length === 0,
+        isDraft
+      };
     };
 
     // Only Dispatch builds new containers from loose parts (same rule as the backend)
@@ -502,7 +542,10 @@ export default function RFIDReader() {
         flexDirection: 'column',
         flex: 1,
         minHeight: 0,
-        overflow: 'hidden',
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        overscrollBehavior: 'contain',
+        WebkitOverflowScrolling: 'touch',
         pt: { xs: 0.75, sm: 2 },
         px: { xs: 1, sm: 2 },
         pb: { xs: 1, sm: 2 },
@@ -691,7 +734,7 @@ export default function RFIDReader() {
                     <Chip
                       key={s.id}
                       size="small"
-                      label={`${s.id} · ${s.vehicle}${s.parts ? ` · ${s.parts} parts` : ''}`}
+                      label={`${s.id} · ${s.vehicle} · ${s.status} · ${s.parts} tracked parts · ${s.layerPadCount} Layer Pads (auto)`}
                       sx={{ height: 22, fontSize: 10, fontWeight: 600, bgcolor: '#E0EAFF', color: '#1D4ED8' }}
                     />
                   ))}
@@ -748,6 +791,9 @@ export default function RFIDReader() {
                       {type}: {have}/{need}
                     </Typography>
                   ))}
+                  <Typography sx={{ fontSize: 10, color: '#027A48', fontWeight: 700 }}>
+                    Layer Pads: {c.layerPadCount} (automatic)
+                  </Typography>
                 </Box>
 
                 {!c.complete && (
@@ -863,7 +909,17 @@ export default function RFIDReader() {
         )}
 
         {/* Bottom confirm bar */}
-        <Box sx={{ flexShrink: 0, mt: 'auto', pt: { xs: 0.5, sm: 1 } }}>
+        <Box sx={{
+          flexShrink: 0,
+          mt: 'auto',
+          pt: { xs: 0.75, sm: 1 },
+          pb: { xs: 0.5, sm: 0.75 },
+          position: 'sticky',
+          bottom: 0,
+          zIndex: 2,
+          bgcolor: 'background.paper',
+          borderTop: '1px solid #EAECF0',
+        }}>
           <Divider sx={{ my: { xs: 1, sm: 2 } }} />
           <Button
             variant="contained" fullWidth

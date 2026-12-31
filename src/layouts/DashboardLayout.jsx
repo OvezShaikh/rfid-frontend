@@ -36,7 +36,7 @@ export default function DashboardLayout() {
         />
         
         {/* Main Content Area */}
-        <Box sx={{ p: { xs: 2, md: 3 }, flex: 1 }}>
+        <Box sx={{ p: { xs: 2, md: 3 }, pb: { xs: 12, md: 3 }, flex: 1, minWidth: 0 }}>
           <Outlet />
         </Box>
       </Box>
@@ -52,12 +52,12 @@ export default function DashboardLayout() {
             onClick={() => navigate('/whatsapp')}
             sx={{
               position: 'fixed',
-              bottom: 32,
-              right: 32,
+              bottom: { xs: 18, sm: 24 },
+              right: { xs: 18, sm: 24 },
               bgcolor: '#25D366', // Official WhatsApp Green
               color: '#fff',
-              width: 64,
-              height: 64,
+              width: { xs: 52, sm: 56 },
+              height: { xs: 52, sm: 56 },
               boxShadow: '0px 8px 24px rgba(37, 211, 102, 0.4)',
               transition: 'all 0.2s ease-in-out',
               '&:hover': {

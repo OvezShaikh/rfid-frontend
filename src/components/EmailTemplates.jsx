@@ -76,6 +76,7 @@ export default function EmailTemplates() {
         <br /><strong>dc_created:</strong> dc_number, from_location, to_location, vehicle_no, driver_name, item_count, created_at
         <br /><strong>dc_received:</strong> dc_number, to_location, item_count, received_at
         <br /><strong>dc_returned:</strong> dc_number, to_location, item_count, returned_at
+        <br /><strong>MIS (daily / week / month / year):</strong> period_label, total_challans, total_sets, returned_sets, outstanding_sets, exceptions, overdue_challans, avg_turnaround_hours
       </Alert>
 
       {templates.map((t) => (

@@ -4,7 +4,7 @@ import {
   Alert, InputAdornment, Avatar, Divider 
 } from '@mui/material';
 import { LockOutlined, PersonOutlined, ArrowForward } from '@mui/icons-material';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ulogo from '../assets/ulogo.png';
 import bgImage from '../assets/unostar-logistics.jpg'; 
@@ -17,6 +17,7 @@ export default function Login() {
   
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -29,7 +30,8 @@ export default function Login() {
       if (res.data.message) {
         setError(res.data.message); 
       } else {
-        navigate('/', { replace: true }); 
+        const redirectTo = new URLSearchParams(location.search).get('redirect') || '/';
+        navigate(redirectTo, { replace: true }); 
       }
     } catch (err) {
       setError(err.response?.data?.error || 'Login failed. Please check your credentials.');
